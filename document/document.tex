@@ -1,0 +1,93 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{titling}
+\usepackage{eso-pic}
+\usepackage{float}
+
+\geometry{margin=2.5cm}
+\onehalfspacing
+
+\pretitle{\begin{center}}
+\posttitle{\par\end{center}\vspace{0.75em}}
+
+\title{
+  {\Huge\bfseries Rapport d'avancement}\\[0.35em]
+  {\Huge\bfseries Systèmes avancés}\\[0.35em]
+  {\Large M2 Informatique - LP / IMPAIRS}
+}
+\author{{\Large Evan JOFFRIN (22102052)}\\[0.25em]{\Large Ali EL JAMAI (22104439)}\\[0.25em]{\Large Inès BENTRAH}\\[0.25em]{\Large Mathéo DE SOUSA}}
+\date{{\Large \today}}
+
+\AddToShipoutPictureBG*{
+  \AtPageUpperLeft{
+    \hspace{1.0cm}\raisebox{-2.5cm}{\includegraphics[width=5.5cm]{img/logo.png}}
+  }
+}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+A compléter
+
+\section{Prototype d'interface utilisateur}
+
+Au lancement de notre programme, qui suppose existants un dossier \texttt{assembleur}
+contenant des programmes LC-3 au format \texttt{.asm}, l'utilisateur est accueilli par l'interface
+de démarrage :
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{img/ui_prototype/choix_fichier_et_mode.png}
+\caption{Choix du fichier assembleur et du mode d'exécution (cycles = pas à pas, instructions = 3 cycles d'un coup)}
+\end{figure}
+
+Après avoir sélectionné un fichier et un mode d'exécution,
+l'utilisateur est dirigé vers l'interface principale pour exécuter le programme choisi :
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{img/ui_prototype/demarrage_cycles.png}
+\caption{Interface principale pour l'exécution du programme}
+\end{figure}
+
+Une exécution en cycles se déroule comme suit (pour l'exemple, 
+nous avons appuyé plusieurs fois sur Entrée pour avancer dans l'exécution) :
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{img/ui_prototype/execution.png}
+\caption{Exécution pas à pas du programme}
+\end{figure}
+
+Nous pouvons également réinitialiser l'exécution du programme en appuyant sur \texttt{r} :
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{img/ui_prototype/reinitialisation.png}
+\caption{Réinitialisation de l'exécution du programme}
+\end{figure}
+
+Une fois la fin du programme atteinte, notre simulateur LC-3 se termine également :
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{img/ui_prototype/fin_programme.png}
+\caption{Fin de l'exécution du programme}
+\end{figure}
+
+\section{Bibliographie / Sitographie}
+\begin{itemize}
+\item Micro-processeur LC-3 \url{https://www.irif.fr/~carton/Enseignement/Architecture/Cours/LC3/}
+\item Programmation du LC-3 \url{https://www.irif.fr/~carton/Enseignement/Architecture/Cours/Programs/}
+\end{itemize}
+
+\end{document}

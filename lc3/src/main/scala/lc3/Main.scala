@@ -1,8 +1,8 @@
 package lc3
 
-import lc3.loader.AsmPicker
 import lc3.model.PrototypeState
 import lc3.ui.TerminalUI
+import lc3.loader.ObjLoader
 
 import scala.io.StdIn
 import java.nio.file.Path
@@ -10,41 +10,40 @@ import java.nio.file.Path
 object Main {
 
   def main(args: Array[String]): Unit = {
-    // Liste tous les fichiers .asm du dossier 'assembleur'
-    val asmDir = AsmPicker.defaultAsmDir()
-    val files = AsmPicker.listAsmFiles(asmDir)
+    // Liste tous les fichiers .obj du dossier 'binaries'
+    val binDir = ObjLoader.defaultBinDir()
+    val files = ObjLoader.listObjFiles(binDir)
 
     // Vérifie qu'au moins un fichier est présent
     if (files.isEmpty) {
-      println(s"Aucun .asm trouvé dans '${asmDir.toAbsolutePath}'.")
-      println("Veuillez créer un dossier 'assembleur/' et y mettre au moins un fichier .asm.")
+      println(s"Aucun .obj trouvé dans '${binDir.toAbsolutePath}'.")
+      println("Veuillez créer un dossier 'binaries/' et y mettre au moins un fichier .obj.")
       sys.exit(1)
     }
 
     // Demande à l'utilisateur de choisir un fichier
-    val chosen: Path = chooseAsm(files)
+    val chosen: Path = chooseBinary(files)
     
-    // On parse le fichier
-    val lines = AsmPicker.readLines(chosen)
-    val origin = AsmPicker.findOrigin(lines)
-    val addrToLine = AsmPicker.buildAddrToLine(lines, origin)
+    // On charge le fichier binaire
+    val prog = ObjLoader.load(chosen)
+    val mem = ObjLoader.toMemory(prog)
 
     // On lance l'interface utilisateur
-    val ui = new TerminalUI(addrToLine, origin)
+    val ui = new TerminalUI(mem, prog.origin)
     val mode = ui.chooseMode()
 
-    val init = PrototypeState.initial(chosen.getFileName.toString, origin)
+    val init = PrototypeState.initial(chosen.getFileName.toString, prog.origin)
     ui.run(init, mode)
   }
 
   /**
-   * Demande à l'utilisateur de choisir un fichier .asm parmi la liste disponible.
+   * Demande à l'utilisateur de choisir un fichier .obj parmi la liste disponible.
    * 
-   * @param files Le vecteur de tous les fichiers .asm disponibles
+   * @param files Le vecteur de tous les fichiers .obj disponibles
    * @return Le chemin du fichier choisi
    */
-  private def chooseAsm(files: Vector[Path]): Path = {
-    println("Fichiers .asm disponibles :")
+  private def chooseBinary(files: Vector[Path]): Path = {
+    println("Fichiers .obj disponibles :")
     files.zipWithIndex.foreach { case (p, i) => println(s"  ${i + 1}. ${p.getFileName}") }
 
     while (true) {

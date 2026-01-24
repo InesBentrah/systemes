@@ -8,10 +8,7 @@ import scala.io.StdIn
  * Interface utilisateur en mode terminal pour LC3.
  * Gère l'affichage et l'interaction avec l'utilisateur.
  */
-final class TerminalUI(
-  addrToLine: Map[Int, String],
-  origin: Int
-) {
+final class TerminalUI(mem: Array[Int], origin: Int) {
 
   /** Demande à l'utilisateur de choisir le mode (cycles ou instructions) */
   def chooseMode(): String = {
@@ -61,15 +58,12 @@ final class TerminalUI(
           val nTicks = if (mode == "instructions") 3 else 1
           (0 until nTicks).foreach { _ =>
             ticks += 1
-            st = fowardPhase(st, ticks)
+            st = forwardPhase(st, ticks)
           }
 
           // On quitte le programme si on atteint la fin
-          val line = addrToLine.getOrElse(st.pc, ".END").trim.toUpperCase
-          if (line == ".END") {
-            render(st, mode)
-            println("\n.END atteint. Arrêt du programme.")
-            running = false
+          if ((st.ir & 0xFFFF) == 0xF025) {
+            println("Fin du programme"); running = false
           }
       }
     }
@@ -77,11 +71,11 @@ final class TerminalUI(
 
   /** Affiche l'état courant du processeur */
   private def render(st: PrototypeState, mode: String): Unit = {
-    val nextLine = addrToLine.getOrElse(st.pc, ".END")
+    val irWord = mem(st.pc & 0xFFFF) & 0xFFFF
     println("------------------------------------------------------------")
     println(s"Programme : ${st.programName}    Mode : $mode")
-    println(s"PC : ${Hex.w16(st.pc)}   IR : ${Hex.w16(st.ir)}   Phase : ${st.phase.label}")
-    println(s"Prochaine instruction : $nextLine")
+    println(s"PC : ${Hex.w16(st.pc)}   Phase : ${st.phase.label}")
+    println(s"IR (mémoire[PC]) : ${Hex.w16(irWord)}   opcode=${(irWord >>> 12) & 0xF}") // opcode représente les 4 bits de poids fort de l'instruction
     println(s"NZP : ${fmtNZP(st.nzpBits)}")
     println(renderRegs(st.regs))
     println("------------------------------------------------------------")
@@ -103,20 +97,43 @@ final class TerminalUI(
   }
 
   /**
-   * Simule l'avancement du processeur d'une phase d'exécution (tick).
-   * - Change de phase (Fetch → AGEX → Execute → Fetch)
-   * - À la phase Execute : incrémente PC et modifie R0/R1
-   * - Met à jour les codes de condition NZP
-   */
-  private def fowardPhase(st: PrototypeState, ticks: Int): PrototypeState = {
+    * Simule l'avancement du processeur d'une phase d'exécution (tick).
+    * - Change de phase (Fetch -> AGEX -> Execute -> Fetch)
+    * - À la phase Fetch : lit l'instruction en mémoire (IR)
+    * - À la phase Execute : incrémente PC et modifie R0/R1
+    * - Met à jour les codes de condition NZP
+    * (TODO : implémenter le vrai truc)
+    */
+  private def forwardPhase(st: PrototypeState, ticks: Int): PrototypeState = {
     val nextPhase = Phase.next(st.phase)
 
-    if (nextPhase == Phase.Execute) {
-      val newPc = (st.pc + 1) & 0xFFFF  // Incrémente PC
+    // ---- PHASE FETCH ----
+    // On lit l'instruction en mémoire à l'adresse PC
+    val stAfterFetch =
+      if (nextPhase == Phase.Fetch) {
+        val ir = mem(st.pc & 0xFFFF) & 0xFFFF
+        st.copy(
+          phase = Phase.Fetch,
+          ir = ir
+        )
+      } else {
+        // Sinon, on change juste la phase
+        st.copy(phase = nextPhase)
+      }
 
-      val r0 = (st.regs(0) + 1) & 0xFFFF
-      val r1 = (st.regs(1) + (if (ticks % 2 == 0) 1 else 0)) & 0xFFFF
-      val regs2 = st.regs.updated(0, r0).updated(1, r1)
+    // ---- PHASE EXECUTE ----
+    // On simule l'exécution
+    if (nextPhase == Phase.Execute) {
+
+      // Incrémente le PC
+      val newPc = (stAfterFetch.pc + 1) & 0xFFFF
+
+      val r0 = (stAfterFetch.regs(0) + 1) & 0xFFFF
+      val r1 = (stAfterFetch.regs(1) + (if (ticks % 2 == 0) 1 else 0)) & 0xFFFF
+      val regs2 =
+        stAfterFetch.regs
+          .updated(0, r0)
+          .updated(1, r1)
 
       // Met à jour NZP selon R0
       val nzp2 =
@@ -124,9 +141,11 @@ final class TerminalUI(
         else if ((r0 & 0x8000) != 0) 0x4 // N (négatif)
         else 0x1 // P (positif)
 
-      st.copy(pc = newPc, phase = nextPhase, regs = regs2, nzpBits = nzp2)
+      stAfterFetch.copy(pc = newPc, regs = regs2, nzpBits = nzp2)
+
     } else {
-      st.copy(phase = nextPhase)
+      // Fetch ou AGEX : pas de modification supplémentaire
+      stAfterFetch
     }
   }
 }

@@ -38,27 +38,89 @@
 \section{Introduction}
 A compléter
 
+% ======================================================
+\section{Choix du format de programme : bytecode LC-3}
+
+Initialement, nous envisagions de charger des programmes LC-3 directement à partir de fichiers
+assembleur (\texttt{.asm}). Toutefois, cette approche nécessite l'implémentation d'un parseur
+pour les instructions.
+
+Comme suggéré par Jean-Baptiste Yunès, et puisque LC-3 ne manipule jamais de code assembleur 
+mais uniquement du bytecode, nous avons opté pour le chargement de programmes LC-3 sous forme
+de \textbf{bytecode binaire}, c’est-à-dire une suite de mots de 16 bits, conformément au
+fonctionnement réel du processeur.
+
+% ======================================================
+\section{Format des fichiers objets LC-3}
+
+Les programmes LC-3 sont chargés à partir de fichiers objets binaires (\texttt{.obj}), qui
+contiennent uniquement des mots de 16 bits.
+
+Le format utilisé est le suivant :
+\begin{itemize}
+\item le \textbf{premier mot (16 bits)} correspond à l'adresse d'origine du programme
+      (équivalent de la directive \texttt{.ORIG}) ;
+\item les mots suivants correspondent aux instructions et données du programme,
+      stockés séquentiellement en mémoire.
+\end{itemize}
+
+Les mots sont encodés sur 16 bits en \textbf{big-endian} (octet de poids fort suivi de l'octet
+de poids faible), conformément aux outils LC-3 classiques.
+
+Lors du chargement :
+\begin{itemize}
+\item le Program Counter (PC) est initialisé à l'adresse d'origine ;
+\item chaque mot est chargé en mémoire à l'adresse \texttt{origin + i}.
+\end{itemize}
+
+% ======================================================
+\section{Production du bytecode LC-3}
+
+Afin de produire des fichiers objets LC-3 (\texttt{.obj}), nous avons étudié plusieurs outils
+existants, notamment \texttt{lc3as} et \texttt{lc3tools}. Cependant, ces outils reposent sur des
+dépendances anciennes, et se sont révélés impossibles à compiler.
+
+Après plusieurs tentatives infructueuses (\texttt{make}, \texttt{cmake}, dépendances obsolètes),
+nous avons choisi de nous appuyer sur \textbf{PennSim}, un simulateur LC-3 pédagogique largement
+utilisé en Java, qui intègre un assembleur fonctionnel et permet de générer directement des fichiers
+\texttt{.obj} conformes.
+
+Seule la partie génération de .obj nous intéresse dans PennSim, nous n'utilisons pas
+le simulateur lui-même.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{img/pennsim.png}
+\caption{Capture d'écran de PennSim}
+\end{figure}
+
+
+Nous procédons de la manière suivante :
+\begin{enumerate}
+\item écriture d'un programme LC-3 en assembleur (\texttt{.asm}) ;
+\item assemblage du programme avec PennSim ;
+\item récupération du fichier objet \texttt{.obj} généré ;
+\item chargement du fichier \texttt{.obj} dans notre simulateur LC-3.
+\end{enumerate}
+
+Cette approche permet de produire un bytecode LC-3 standard sans avoir à maintenir un assembleur
+dans le projet.
+
+% ======================================================
+
 \section{Prototype d'interface utilisateur}
 
-Au lancement de notre programme, qui suppose existants un dossier \texttt{assembleur}
-contenant des programmes LC-3 au format \texttt{.asm}, l'utilisateur est accueilli par l'interface
+Au lancement de notre programme, qui suppose existants un dossier \texttt{binaries}
+contenant des programmes LC-3 au format \texttt{.obj}, l'utilisateur est accueilli par l'interface
 de démarrage :
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.8\textwidth]{img/ui_prototype/choix_fichier_et_mode.png}
-\caption{Choix du fichier assembleur et du mode d'exécution (cycles = pas à pas, instructions = 3 cycles d'un coup)}
+\caption{Choix du fichier binaire LC-3 et du mode d'exécution (cycles = pas à pas, instructions = 3 cycles d'un coup)}
 \end{figure}
 
-Après avoir sélectionné un fichier et un mode d'exécution,
-l'utilisateur est dirigé vers l'interface principale pour exécuter le programme choisi :
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.8\textwidth]{img/ui_prototype/demarrage_cycles.png}
-\caption{Interface principale pour l'exécution du programme}
-\end{figure}
-
+L'utilisateur peut ensuite exécuter son programme.
 Une exécution en cycles se déroule comme suit (pour l'exemple, 
 nous avons appuyé plusieurs fois sur Entrée pour avancer dans l'exécution) :
 
@@ -88,6 +150,9 @@ Une fois la fin du programme atteinte, notre simulateur LC-3 se termine égaleme
 \begin{itemize}
 \item Micro-processeur LC-3 \url{https://www.irif.fr/~carton/Enseignement/Architecture/Cours/LC3/}
 \item Programmation du LC-3 \url{https://www.irif.fr/~carton/Enseignement/Architecture/Cours/Programs/}
+\item PennSim \url{https://acg.cis.upenn.edu/milom/cse240-Fall06/pennsim/pennsim-guide.html}
+\item LC3AS \url{https://github.com/Pyxxil/LC3AS}
+\item lc3tools \url{https://github.com/chiragsakhuja/lc3tools}
 \end{itemize}
 
 \end{document}

@@ -1,5 +1,19 @@
 # Systèmes avancés 2026
 
+# Compilation d'un programme .asm vers .obj
+Lancez PennSim avec la commande suivante :
+```bash
+java -jar PennSim.jar
+```
+
+Dans la première case de l'interface, tapez :
+```
+as assembleur/[nom du fichier].asm
+```
+
+Un fichier ```.obj``` ainsi qu'un ```.sym``` seront ainsi générés dans le dossier ```assembleur```.
+Il vous faudra simplement déplacer ces deux fichiers dans le dossier ```binaries```. 
+
 # Compilation et exécution
 
 Vous devez d'abord vous rendre dans le dosser ```lc3``` en tapant 

@@ -1,7 +1,7 @@
 package lc3.loader
 
 import java.nio.file.{Files, Path, Paths}
-import scala.jdk.CollectionConverters._
+import scala.collection.JavaConverters._
 
 final case class LoadedProgram(origin: Int, words: Vector[Int])
 
@@ -61,7 +61,8 @@ object ObjLoader {
    */
   def listObjFiles(dir: Path): Vector[Path] = {
     if (!Files.isDirectory(dir)) return Vector.empty
-    Files.list(dir).iterator().asScala
+    if (!Files.isDirectory(dir)) return Vector.empty
+    Files.list(dir).iterator().asScala.toSeq
       .filter(p => p.getFileName.toString.toLowerCase.endsWith(".obj"))
       .toVector
       .sortBy(_.getFileName.toString.toLowerCase)

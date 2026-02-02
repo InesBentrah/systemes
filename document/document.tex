@@ -35,6 +35,10 @@
 \begin{document}
 \maketitle
 
+\newpage
+\tableofcontents
+\newpage
+
 \section{Introduction}
 A compléter
 
@@ -179,6 +183,40 @@ avant d'introduire une architecture plus complexe et plus réaliste,
 basée sur une décomposition en modules spécialisés
 (décodeur d'instruction, ALU, contrôleur mémoire, gestion des sauts, etc.).
 
+Mais tout ce fonctionnement a besoin d'être diviser en sous-circuits nous permettant ainsi de reproduire le fonctionnement véritable du circuit LC3.
+
+\subsection{ALU}
+    ALU est un circuit nous permettant d'éxecuter les opérations ADD, NOT et AND. 
+    Comme tout circuit, il dispose d'entrées et de sorties. Nous pouvons les lister de cette façon : 
+    \begin{itemize}
+        \item IR : c'est une entrée qui, comme décrite plus tôt, contient l'instruction courante
+        \item src1 et src2 : ce sont des entrées qui nous permettent d'identifier les opérandes(?) du calcul
+        \item res : c'est une sortie qui "stockera" le résultat du calcul
+    \end{itemize}
+    Ce circuit fonctionne de la manière suivante :
+    \begin{enumerate}
+        \item Nous commençons par identifier le bitcode de l'opération de l'instruction courante
+        \item S'il s'agit d'un ADD (0001), NOT(1001) ou un AND(0101), on continue à l'étape suivante, sinon le circuit ne fait rien
+        \item Nous vérifions si le deuxième opérande est un registre ou un immédiat (dans le cas de ADD et AND) et nous effecuant l'opération et la plaçons dans res
+    \end{enumerate}
+    
+\subsection{Registers}
+    Regstres est un circuit qui gère l'écriture dans les registres. Nous voulons pouvoir signaler si l'on est dans une situation d'écriture dans un registre ou pas. De ce fait, nous avons écrit le circuit de la manière suivante : 
+    \begin{itemize}
+        \item regWrite : il s'agit d'un flag d'écriture nous permettant de désigner une situation d'ecriture dans les registres
+        \item write : Port (registre) d'écriture
+        \item writeData : Valeur à écrire dans le port d'écriture
+        \item src1, src2 : Ports d'écriture
+        \item readData1, readData2 et readDataDst : valeurs d'écritures des port d'écriture
+        \item regs : Ensemble de taille 8 de tout les registres
+    \end{itemize}
+    Pour ce qui est du fonctionnement du circuit, on procède de la manière suivante : 
+    \begin{enumerate}
+        \item Nous commençons par vérifier si le flag nous signale que l'on doit écrire une nouvelle valeur dans le registre. Si ce n'est pas le cas, on saute à l'étape 3.
+        \item On place la valeur de writeData dans le registre write
+        \item Dans tout les cas, on place respectivement la valeur des regsitres src1, src2 et write dans les variables readData1, readData2 et readDataDst
+    \end{enumerate}
+
 % ======================================================
 \section{Contraintes techniques et environnement de développement}
 
@@ -215,6 +253,8 @@ du programme dans un processus forké, afin de permettre à Verilator d'être
 appelé correctement. Cela a conduit à l'ajout de paramètres spécifiques dans
 la configuration \texttt{sbt}, notamment pour conserver l'accès à l'entrée
 standard lors de l'exécution interactive du programme (sinon, impossible d'utiliser le terminal).
+
+Le bût étant de pouvoir écrire et éxecuter des tests utilisant verilator : nous avons créer un bash qui téléchargera toutes les dépendances nécessaires.
 
 % ======================================================
 \section{Démarche d'intégration du LC-3 sous SpinalHDL}

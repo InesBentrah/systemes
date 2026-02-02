@@ -47,7 +47,7 @@ pour les instructions.
 
 Comme suggéré par Jean-Baptiste Yunès, et puisque LC-3 ne manipule jamais de code assembleur 
 mais uniquement du bytecode, nous avons opté pour le chargement de programmes LC-3 sous forme
-de \textbf{bytecode binaire}, c’est-à-dire une suite de mots de 16 bits, conformément au
+de \textbf{bytecode binaire}, c'est-à-dire une suite de mots de 16 bits, conformément au
 fonctionnement réel du processeur.
 
 % ======================================================
@@ -154,31 +154,90 @@ Avant de concevoir le processeur LC-3 final sous une forme modulaire,
 nous avons développé un premier cœur matériel volontairement minimal,
 nommé \texttt{Lc3Mini}.
 Ce prototype a constitué une étape préliminaire essentielle du projet,
-dont l’objectif était à la fois de valider les mécanismes fondamentaux
-d’un processeur LC-3 et de se familiariser concrètement avec le langage
+dont l'objectif était à la fois de valider les mécanismes fondamentaux
+d'un processeur LC-3 et de se familiariser concrètement avec le langage
 de description matérielle SpinalHDL.
 
-\texttt{Lc3Mini} implémente un sous-ensemble fonctionnel de l’architecture LC-3.
-Il comprend notamment un Program Counter (PC), un registre d’instruction (IR),
+\texttt{Lc3Mini} implémente un sous-ensemble fonctionnel de l'architecture LC-3.
+Il comprend notamment un Program Counter (PC), un registre d'instruction (IR),
 un banc de registres généraux, une mémoire de mots de 16 bits,
-ainsi qu’un cycle d’exécution simple en deux phases \texttt{FETCH} / \texttt{EXEC}.
+ainsi qu'un cycle d'exécution simple en deux phases \texttt{FETCH} / \texttt{EXEC}.
 Une instruction arithmétique de base (\texttt{ADD}) est implémentée,
 accompagnée de la mise à jour des indicateurs de condition \texttt{NZP}
 (négatif, zéro, positif).
 
 Ce prototype a permis de comprendre et de mettre en œuvre les principes
-fondamentaux de la conception d’un processeur en SpinalHDL, tels que
+fondamentaux de la conception d'un processeur en SpinalHDL, tels que
 la gestion des registres synchrones, la séparation entre logique combinatoire
-et séquentielle, ainsi que le contrôle du flot d’exécution par cycles d’horloge.
+et séquentielle, ainsi que le contrôle du flot d'exécution par cycles d'horloge.
 Il a également servi de support pour expérimenter la simulation matérielle
-et l’observation de l’évolution de l’état interne du processeur.
+et l'observation de l'évolution de l'état interne du processeur.
 
-Bien que \texttt{Lc3Mini} ne soit pas utilisé dans l’implémentation finale du processeur,
-il a permis de valider l’organisation générale d’un cœur LC-3
-avant d’introduire une architecture plus complexe et plus réaliste,
+Bien que \texttt{Lc3Mini} ne soit pas utilisé dans l'implémentation finale du processeur,
+il a permis de valider l'organisation générale d'un cœur LC-3
+avant d'introduire une architecture plus complexe et plus réaliste,
 basée sur une décomposition en modules spécialisés
-(décodeur d’instruction, ALU, contrôleur mémoire, gestion des sauts, etc.).
+(décodeur d'instruction, ALU, contrôleur mémoire, gestion des sauts, etc.).
 
+% ======================================================
+\section{Contraintes techniques et environnement de développement}
+
+Lors de l'intégration de SpinalHDL au projet, plusieurs contraintes techniques
+liées à l'environnement de développement ont été rencontrées.
+
+En particulier, SpinalHDL n'est pas pleinement compatible avec les versions
+récentes de Scala utilisées initialement dans le projet (Scala 3).
+Afin de garantir la compatibilité avec la bibliothèque SpinalHDL et son moteur
+de simulation, nous avons dû \textbf{rétrograder la version de Scala à
+Scala 2.11.12}, version officiellement supportée par SpinalHDL dans le cadre
+de notre configuration.
+
+Ce choix a impliqué une adaptation du fichier \texttt{build.sbt}, et quelques fichiers \texttt{.scala}
+du projet, notamment au niveau des dépendances et des options de compilation, mais n'a pas remis
+en cause l'architecture globale du projet.
+
+Par ailleurs, la simulation matérielle via SpinalHDL repose sur l'outil
+\textbf{Verilator}, utilisé comme backend de compilation et d'exécution du
+code matériel généré. Il est donc nécessaire d'installer explicitement
+Verilator afin de pouvoir lancer les
+simulations.
+
+Cette installation se fait via :
+\begin{verbatim}
+sudo apt install verilator
+\end{verbatim}
+
+Sans cet outil, la simulation échoue lors de la génération du modèle matériel,
+ce qui empêche toute exécution du processeur LC-3 sous SpinalHDL.
+
+Enfin, l'exécution de la simulation via \texttt{sbt} nécessite le lancement
+du programme dans un processus forké, afin de permettre à Verilator d'être
+appelé correctement. Cela a conduit à l'ajout de paramètres spécifiques dans
+la configuration \texttt{sbt}, notamment pour conserver l'accès à l'entrée
+standard lors de l'exécution interactive du programme (sinon, impossible d'utiliser le terminal).
+
+% ======================================================
+\section{Démarche d'intégration du LC-3 sous SpinalHDL}
+
+Nous avons fait en sorte :
+\begin{itemize}
+\item d'implémenter le processeur LC-3 sous la forme d'un composant matériel
+      SpinalHDL (\texttt{Lc3Mini}) ;
+\item de charger les programmes LC-3 directement dans la mémoire du composant
+      matériel lors de la simulation ;
+\item de gérer l'exécution du processeur via un backend de simulation
+      (\texttt{SpinalBackend}) reposant sur SpinalSim et Verilator ;
+\end{itemize}
+
+Cette approche garantit que toutes les instructions LC-3 sont exécutées
+exclusivement par le coeur matériel SpinalHDL, assurant ainsi la cohérence
+entre le modèle simulé et l'architecture réelle du processeur.
+
+L'interface utilisateur se contente d'avancer la simulation par cycles ou par
+instructions complètes, et d'afficher l'état interne du processeur
+(PC, IR, registres, indicateurs NZP) à des fins de débogage et de compréhension.
+
+% ======================================================
 
 \section{Bibliographie / Sitographie}
 \begin{itemize}

@@ -16,6 +16,11 @@ Il vous faudra simplement déplacer ces deux fichiers dans le dossier ```binarie
 
 # Compilation et exécution
 
+Installez Verilator :
+```bash
+sudo apt install -y verilator
+```
+
 Vous devez d'abord vous rendre dans le dosser ```lc3``` en tapant 
 ```bash
 cd lc3

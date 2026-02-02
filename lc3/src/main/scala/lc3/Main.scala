@@ -1,11 +1,13 @@
 package lc3
 
-import lc3.model.PrototypeState
 import lc3.ui.TerminalUI
 import lc3.loader.ObjLoader
 
 import scala.io.StdIn
 import java.nio.file.Path
+import lc3.hdl.Lc3Mini
+import lc3.sim.SpinalBackend
+import spinal.core.sim._
 
 object Main {
 
@@ -28,12 +30,17 @@ object Main {
     val prog = ObjLoader.load(chosen)
     val mem = ObjLoader.toMemory(prog)
 
-    // On lance l'interface utilisateur
-    val ui = new TerminalUI(mem, prog.origin)
-    val mode = ui.chooseMode()
+    // On compile un DUT dont la RAM est initialisée avec le programme
+    SimConfig.withWave.compile(new Lc3Mini(initMem = mem)).doSim { dut =>
+      dut.clockDomain.forkStimulus(period = 10)
 
-    val init = PrototypeState.initial(chosen.getFileName.toString, prog.origin)
-    ui.run(init, mode)
+      val backend = new SpinalBackend(dut)
+
+      // On lance l'interface utilisateur
+      val ui = new TerminalUI(backend, prog.origin, chosen.getFileName.toString)
+      val mode = ui.chooseMode()
+      ui.run(mode)
+    }
   }
 
   /**

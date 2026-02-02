@@ -67,10 +67,8 @@ class Lc3Mini(memDepth: Int = 1 << 16) extends Component {
             ir := memWord
             // On passe en phase EXECUTE
             phase := True
-        }
-
-        // phase EXECUTE
-        otherwise {
+        } .otherwise {
+            // phase EXECUTE
             // On incrémente le PC pour pointer sur l'instruction suivante
             pc := (pc.asUInt + 1).asBits
             // On revient en phase FETCH pour le cycle suivant
@@ -96,6 +94,5 @@ class Lc3Mini(memDepth: Int = 1 << 16) extends Component {
                 }
             }
         }
-    
     }
 }

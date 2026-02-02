@@ -49,7 +49,7 @@ object Main {
     while (true) {
       print("Numéro > ")
       val in = Option(StdIn.readLine()).getOrElse("").trim
-      val idx = in.toIntOption.getOrElse(-1)
+      val idx = try in.toInt catch { case _: NumberFormatException => -1 }
 
       // On vérif que le num est valide
       if (idx >= 1 && idx <= files.length) return files(idx - 1)

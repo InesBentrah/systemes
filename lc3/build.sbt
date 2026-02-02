@@ -1,4 +1,4 @@
-val scala3Version = "3.7.4"
+scalaVersion := "2.11.12"
 
 lazy val root = project
   .in(file("."))
@@ -6,7 +6,9 @@ lazy val root = project
     name := "lc3",
     version := "0.1.0-SNAPSHOT",
 
-    scalaVersion := scala3Version,
-
-    libraryDependencies += "org.scalameta" %% "munit" % "1.0.0" % Test
+    libraryDependencies ++= Seq(
+      "com.github.spinalhdl" % "spinalhdl-core_2.11" % "latest.release",
+      "com.github.spinalhdl" % "spinalhdl-lib_2.11" % "latest.release",
+      compilerPlugin("com.github.spinalhdl" % "spinalhdl-idsl-plugin_2.11" % "latest.release")
+    )
   )

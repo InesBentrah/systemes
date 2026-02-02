@@ -1,0 +1,101 @@
+package lc3.hdl
+
+import spinal.core._
+
+// Cœur LC-3 MINIMAL en SpinalHDL
+class Lc3Mini(memDepth: Int = 1 << 16) extends Component {
+
+    // Interface du processeur
+    val io = new Bundle {
+        val step   = in Bool()          // Impulsion : avance d’un micro-cycle
+        val pcDbg  = out Bits(16 bits)  // PC pour affichage/debug
+        val irDbg  = out Bits(16 bits)  // IR pour affichage/debug
+        val nzpDbg = out Bits(3 bits)   // NZP pour affichage/debug
+    }
+
+
+    // Etat interne du processeur :
+
+    // Program Counter (adresse de l'instruction courante)
+    // Initialisé à 0x3000 (convention LC-3)
+    val pc = Reg(Bits(16 bits)) init(B"0011_0000_0000_0000")
+
+    // Instruction Register : instruction courante
+    val ir = Reg(Bits(16 bits)) init(0)
+
+    val phase = Reg(Bool()) init(False) // false = FETCH et true = EXEC
+
+    // Banc de registres R0..R7
+    val regs = Vec(Reg(Bits(16 bits)) init(0), 8)
+
+    val nzp = Reg(Bits(3 bits)) init(B"010") // Flags N,Z,P 
+
+
+    // Mémoire principale :
+
+    // Mémoire de mots de 16 bits
+    val mem = Mem(Bits(16 bits), memDepth)
+
+    // Lecture mémoire asynchrone à l'adresse PC
+    val memWord = mem.readAsync(pc.asUInt.resized)
+
+
+    // Sorties de debug :
+
+    io.pcDbg  := pc
+    io.irDbg  := ir
+    io.nzpDbg := nzp
+
+
+    // Decodeur minimal : 
+
+    // Opcode LC-3 : bits [15..12]
+    val opcode = ir(15 downto 12).asUInt
+
+    // Champs registres pour ADD registre-registre
+    val dst  = ir(11 downto 9).asUInt
+    val sr1 = ir(8 downto 6).asUInt
+    val sr2 = ir(2 downto 0).asUInt
+
+
+    // Logique du processeur :
+
+    when(io.step) {
+        // phase FETCH
+        when(!phase) {
+            // On charge l'instruction depuis la mémoire
+            ir := memWord
+            // On passe en phase EXECUTE
+            phase := True
+        }
+
+        // phase EXECUTE
+        otherwise {
+            // On incrémente le PC pour pointer sur l'instruction suivante
+            pc := (pc.asUInt + 1).asBits
+            // On revient en phase FETCH pour le cycle suivant
+            phase := False
+
+            // ADD registre-registre (Opcode = 0001 (0x1))
+            when(opcode === U(0x1)) {
+                // Lecture des registres sources
+                val a = regs(sr1)
+                val b = regs(sr2)
+                // Addition des deux valeurs
+                val y = (a.asSInt + b.asSInt).asBits
+                // Écriture du résultat dans le registre destination
+                regs(dst) := y
+                
+                // Mise à jour des flags NZP
+                when(y === 0) {
+                    nzp := B"010" // Z
+                } elsewhen(y(15)) {
+                    nzp := B"100" // N (bit de signe à 1)
+                } otherwise {
+                    nzp := B"001" // P
+                }
+            }
+        }
+    
+    }
+}

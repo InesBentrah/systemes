@@ -5,6 +5,8 @@ lazy val root = project
   .settings(
     name := "lc3",
     version := "0.1.0-SNAPSHOT",
+    fork := true,
+    connectInput := true,
 
     libraryDependencies ++= Seq(
       "com.github.spinalhdl" % "spinalhdl-core_2.11" % "latest.release",

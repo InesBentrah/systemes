@@ -1,9 +1,10 @@
 package lc3.hdl
 
 import spinal.core._
+import spinal.core.sim._
 
 // Cœur LC-3 MINIMAL en SpinalHDL
-class Lc3Mini(memDepth: Int = 1 << 16) extends Component {
+class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Component {
 
     // Interface du processeur
     val io = new Bundle {
@@ -19,22 +20,33 @@ class Lc3Mini(memDepth: Int = 1 << 16) extends Component {
     // Program Counter (adresse de l'instruction courante)
     // Initialisé à 0x3000 (convention LC-3)
     val pc = Reg(Bits(16 bits)) init(B"0011_0000_0000_0000")
+    pc.simPublic()
 
     // Instruction Register : instruction courante
     val ir = Reg(Bits(16 bits)) init(0)
+    ir.simPublic()
 
     val phase = Reg(Bool()) init(False) // false = FETCH et true = EXEC
+    phase.simPublic()
 
     // Banc de registres R0..R7
     val regs = Vec(Reg(Bits(16 bits)) init(0), 8)
+    regs.simPublic()
 
     val nzp = Reg(Bits(3 bits)) init(B"010") // Flags N,Z,P 
+    nzp.simPublic()
 
 
     // Mémoire principale :
 
     // Mémoire de mots de 16 bits
     val mem = Mem(Bits(16 bits), memDepth)
+
+    // Init mémoire si spécifiée
+    if (initMem != null) {
+        require(initMem.length == memDepth, s"initMem doit faire $memDepth mots")
+        mem.initBigInt(initMem.map(w => BigInt(w & 0xFFFF)))
+    }
 
     // Lecture mémoire asynchrone à l'adresse PC
     val memWord = mem.readAsync(pc.asUInt.resized)

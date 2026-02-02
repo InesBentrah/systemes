@@ -1,6 +1,9 @@
 # Binaires
 binaries/
 
+# SimWorkspace
+simWorkspace/
+
 # macOS
 .DS_Store
 

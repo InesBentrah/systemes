@@ -177,16 +177,19 @@ et séquentielle, ainsi que le contrôle du flot d'exécution par cycles d'horlo
 Il a également servi de support pour expérimenter la simulation matérielle
 et l'observation de l'évolution de l'état interne du processeur.
 
-Bien que \texttt{Lc3Mini} ne soit pas utilisé dans l'implémentation finale du processeur,
-il a permis de valider l'organisation générale d'un cœur LC-3
-avant d'introduire une architecture plus complexe et plus réaliste,
-basée sur une décomposition en modules spécialisés
-(décodeur d'instruction, ALU, contrôleur mémoire, gestion des sauts, etc.).
+Bien que \texttt{Lc3Mini} constitue une version volontairement simplifiée du processeur LC-3,
+il est utilisé comme cœur matériel dans notre simulateur.
+Il sert de base à l'intégration progressive des différents sous-circuits
+(ALU, banc de registres, décodeur, etc.), et permet de valider le fonctionnement
+global du processeur avant l'introduction d'une architecture plus complète.
 
-Mais tout ce fonctionnement a besoin d'être diviser en sous-circuits nous permettant ainsi de reproduire le fonctionnement véritable du circuit LC3.
+Dans l'état actuel du projet, le cœur \texttt{Lc3Mini} délègue désormais
+les opérations arithmétiques et logiques (ADD, AND, NOT) à un sous-circuit
+dédié, l'ALU, afin de mieux refléter la séparation entre logique de contrôle
+et datapath.
 
 \subsection{ALU}
-    ALU est un circuit nous permettant d'éxecuter les opérations ADD, NOT et AND. 
+    ALU est un circuit nous permettant d'exécuter les opérations ADD, NOT et AND. 
     Comme tout circuit, il dispose d'entrées et de sorties. Nous pouvons les lister de cette façon : 
     \begin{itemize}
         \item IR : c'est une entrée qui, comme décrite plus tôt, contient l'instruction courante

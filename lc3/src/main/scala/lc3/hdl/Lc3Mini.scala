@@ -64,7 +64,7 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
     // Opcode LC-3 : bits [15..12]
     val opcode = ir(15 downto 12).asUInt
 
-    // Champs registres pour ADD registre-registre
+    // Champs d'instruction pour les différentes opérations
     val dst  = ir(11 downto 9).asUInt
     val sr1 = ir(8 downto 6).asUInt
     val sr2 = ir(2 downto 0).asUInt
@@ -96,7 +96,8 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
             val pcNext = (pc.asSInt + 1).asBits
             pc := pcNext
 
-            // ADD registre-registre (Opcode = 0001 (0x1))
+            // Exécution des instructions selon l'opcode
+            // ADD, AND, NOT (opcodes = 0001, 0101, 1001)
             when(opcode === U(0x1) || opcode === U(0x5) || opcode === U(0x9)) {
                 // Exécution de l'instruction via l'ALU
                 val y = alu.io.res
@@ -111,6 +112,7 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
                     nzp := B"001" // P
                 }
             }
+            // BR (opcode = 0000)
             when(opcode === U(0x0)) {
                 // On récupère les flags NZP de l'instruction
                 val n = ir(11)
@@ -128,6 +130,45 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
                     pc := (pcNext.asSInt + off9).asBits
                 }
             }
+            // JMP / RET (opcode = 1100)
+            when(opcode === U(0xC)) {
+                // On modifie le PC pour sauter à l'adresse contenue dans le registre sr1
+                pc := regs(sr1)
+            }
+            // JSR / JSRR (opcode = 0100)
+            when(opcode === U(0x4)) {
+                // On sauvegarde l'adresse de retour (PC+1) dans R7
+                regs(7) := pcNext
+
+                // On vérifie le bit 11 de l'instruction pour différencier JSR et JSRR
+                when(ir(11)) {
+                    // Si JSR : PC <- PC + offset avec offset de 11 bits
+                    val off11 = ir(10 downto 0).asSInt.resize(16)
+                    pc := (pcNext.asSInt + off11).asBits
+                } otherwise {
+                    // Si JSRR : PC <- R[BaseR] avec BaseR = sr1
+                    pc := regs(sr1)
+                }
+            }
+            // LEA (opcode = 1110)
+            when(opcode === U(0xE)) {
+                // On calcule l'adresse cible à partir du PC et de l'offset de 9 bits
+                val off9 = ir(8 downto 0).asSInt.resize(16)
+                val y = (pcNext.asSInt + off9).asBits
+
+                // On charge l'adresse calculée dans le registre de destination
+                regs(dst) := y
+
+                // On met à jour les flags NZP en fonction de la valeur chargée dans le registre
+                when(y === 0) {
+                    nzp := B"010"
+                } elsewhen(y(15)) {
+                    nzp := B"100"
+                } otherwise {
+                    nzp := B"001"
+                }
+            }
+
         }
     }
 }

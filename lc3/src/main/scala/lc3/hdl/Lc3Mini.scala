@@ -70,6 +70,13 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
     val sr2 = ir(2 downto 0).asUInt
 
 
+    // Unité arithmétique et logique (ALU)
+    val alu = new Alu
+    alu.io.IR   := ir
+    alu.io.src1 := regs(sr1)
+    alu.io.src2 := regs(sr2)
+
+
     // Logique du processeur :
 
     when(io.step) {
@@ -87,13 +94,9 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
             phase := False
 
             // ADD registre-registre (Opcode = 0001 (0x1))
-            when(opcode === U(0x1)) {
-                // Lecture des registres sources
-                val a = regs(sr1)
-                val b = regs(sr2)
-                // Addition des deux valeurs
-                val y = (a.asSInt + b.asSInt).asBits
-                // Écriture du résultat dans le registre destination
+            when(opcode === U(0x1) || opcode === U(0x5) || opcode === U(0x9)) {
+                // Exécution de l'instruction via l'ALU
+                val y = alu.io.res
                 regs(dst) := y
                 
                 // Mise à jour des flags NZP

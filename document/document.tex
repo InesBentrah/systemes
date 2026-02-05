@@ -166,9 +166,15 @@ de description matérielle SpinalHDL.
 Il comprend notamment un Program Counter (PC), un registre d'instruction (IR),
 un banc de registres généraux, une mémoire de mots de 16 bits,
 ainsi qu'un cycle d'exécution simple en deux phases \texttt{FETCH} / \texttt{EXEC}.
-Une instruction arithmétique de base (\texttt{ADD}) est implémentée,
-accompagnée de la mise à jour des indicateurs de condition \texttt{NZP}
-(négatif, zéro, positif).
+
+Plusieurs instructions fondamentales de l’architecture LC-3 sont
+implémentées, incluant des opérations arithmétiques et logiques
+(\texttt{ADD}, \texttt{AND}, \texttt{NOT}), des instructions de contrôle
+de flot (\texttt{BR}, \texttt{JMP}, \texttt{RET}), des mécanismes d’appel
+et de retour de sous-programmes (\texttt{JSR}, \texttt{JSRR}),
+ainsi qu’une instruction de calcul d’adresse (\texttt{LEA}).
+L’ensemble de ces instructions met à jour les indicateurs de condition
+\texttt{NZP} lorsque cela est requis.
 
 Ce prototype a permis de comprendre et de mettre en œuvre les principes
 fondamentaux de la conception d'un processeur en SpinalHDL, tels que
@@ -187,6 +193,24 @@ Dans l'état actuel du projet, le cœur \texttt{Lc3Mini} délègue désormais
 les opérations arithmétiques et logiques (ADD, AND, NOT) à un sous-circuit
 dédié, l'ALU, afin de mieux refléter la séparation entre logique de contrôle
 et datapath.
+
+\subsection{Instructions actuellement supportées}
+
+À ce stade du projet, le cœur \texttt{Lc3Mini} supporte un sous-ensemble
+cohérent et fonctionnel de LC-3, permettant l’exécution de programmes
+non triviaux incluant des branchements et des appels de sous-programmes.
+
+Les instructions implémentées sont les suivantes :
+\begin{itemize}
+\item \textbf{ADD}, \textbf{AND}, \textbf{NOT} : opérations arithmétiques et logiques via l’ALU ;
+\item \textbf{BR} : branchement conditionnel basé sur les indicateurs NZP ;
+\item \textbf{JMP}, \textbf{RET} : sauts inconditionnels et retour de sous-programme ;
+\item \textbf{JSR}, \textbf{JSRR} : appels de sous-programmes avec sauvegarde de l’adresse de retour ;
+\item \textbf{LEA} : calcul d’adresses relatives au compteur de programme.
+\end{itemize}
+
+Les instructions mémoire (\texttt{LD}, \texttt{ST}, etc.) et les interruptions
+(\texttt{TRAP}) ne sont pas encore implémentées à ce stade.
 
 \subsection{ALU}
     ALU est un circuit nous permettant d'exécuter les opérations ADD, NOT et AND. 

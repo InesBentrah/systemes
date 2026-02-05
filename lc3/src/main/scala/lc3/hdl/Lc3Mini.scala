@@ -51,6 +51,24 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
     // Lecture mémoire asynchrone à l'adresse PC
     val memWord = mem.readAsync(pc.asUInt.resized)
 
+    // Accès mémoire pour LD/ST/LDR/STR
+    val dAddr = UInt(16 bits)
+    val dRead = mem.readAsync(dAddr.resized)
+
+    val doWrite = Bool()
+    val wAddr = UInt(16 bits)
+    val wData = Bits(16 bits)
+
+    dAddr := 0
+    doWrite := False
+    wAddr := 0
+    wData := 0
+
+    mem.write(
+        address = wAddr.resized,
+        data = wData,
+        enable = doWrite
+    )
 
     // Sorties de debug :
 

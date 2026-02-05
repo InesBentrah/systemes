@@ -114,6 +114,9 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
             val pcNext = (pc.asSInt + 1).asBits
             pc := pcNext
 
+            // Registre pour les opérations de chargement / stockage
+            val srStore = ir(11 downto 9).asUInt
+
             // Exécution des instructions selon l'opcode
             // ADD, AND, NOT (opcodes = 0001, 0101, 1001)
             when(opcode === U(0x1) || opcode === U(0x5) || opcode === U(0x9)) {
@@ -186,7 +189,34 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
                     nzp := B"001"
                 }
             }
+            // LD (opcode = 0010)
+            when(opcode === U(0x2)) {
+                val off9 = ir(8 downto 0).asSInt.resize(16)
+                val addr = (pcNext.asSInt + off9).asUInt
 
+                dAddr := addr
+                val y = dRead
+
+                regs(dst) := y
+
+                when(y === 0) {
+                    nzp := B"010"
+                } elsewhen(y(15)) {
+                    nzp := B"100"
+                } otherwise {
+                    nzp := B"001"
+                }
+            }
+
+            // ST (opcode = 0011)
+            when(opcode === U(0x3)) {
+                val off9 = ir(8 downto 0).asSInt.resize(16)
+                val addr = (pcNext.asSInt + off9).asUInt
+
+                doWrite := True
+                wAddr := addr
+                wData := regs(srStore)
+            }
         }
     }
 }

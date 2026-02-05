@@ -88,10 +88,13 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
             phase := True
         } .otherwise {
             // phase EXECUTE
-            // On incrémente le PC pour pointer sur l'instruction suivante
-            pc := (pc.asUInt + 1).asBits
-            // On revient en phase FETCH pour le cycle suivant
+            
+            // On revient en phase FETCH pour la prochaine instruction
             phase := False
+
+            // On incrémente le PC pour pointer vers la prochaine instruction
+            val pcNext = (pc.asSInt + 1).asBits
+            pc := pcNext
 
             // ADD registre-registre (Opcode = 0001 (0x1))
             when(opcode === U(0x1) || opcode === U(0x5) || opcode === U(0x9)) {
@@ -106,6 +109,23 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
                     nzp := B"100" // N (bit de signe à 1)
                 } otherwise {
                     nzp := B"001" // P
+                }
+            }
+            when(opcode === U(0x0)) {
+                // On récupère les flags NZP de l'instruction
+                val n = ir(11)
+                val z = ir(10)
+                val p = ir(9)
+
+                // On vérifie les conditions de saut en fonction des flags NZP
+                val condOk = (n & nzp(2)) | (z & nzp(1)) | (p & nzp(0))
+
+                // On calcule l'offset de saut (9 bits signés) à partir de l'instruction
+                val off9 = ir(8 downto 0).asSInt.resize(16)
+
+                when(condOk) {
+                    // Si la condition est vérifiée, on modifie le PC pour sauter à l'adresse cible
+                    pc := (pcNext.asSInt + off9).asBits
                 }
             }
         }

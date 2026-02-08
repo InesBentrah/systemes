@@ -167,13 +167,13 @@ Il comprend notamment un Program Counter (PC), un registre d'instruction (IR),
 un banc de registres généraux, une mémoire de mots de 16 bits,
 ainsi qu'un cycle d'exécution simple en deux phases \texttt{FETCH} / \texttt{EXEC}.
 
-Plusieurs instructions fondamentales de l’architecture LC-3 sont
+Plusieurs instructions fondamentales de l'architecture LC-3 sont
 implémentées, incluant des opérations arithmétiques et logiques
 (\texttt{ADD}, \texttt{AND}, \texttt{NOT}), des instructions de contrôle
-de flot (\texttt{BR}, \texttt{JMP}, \texttt{RET}), des mécanismes d’appel
+de flot (\texttt{BR}, \texttt{JMP}, \texttt{RET}), des mécanismes d'appel
 et de retour de sous-programmes (\texttt{JSR}, \texttt{JSRR}),
-ainsi qu’une instruction de calcul d’adresse (\texttt{LEA}).
-L’ensemble de ces instructions met à jour les indicateurs de condition
+ainsi qu'une instruction de calcul d'adresse (\texttt{LEA}).
+L'ensemble de ces instructions met à jour les indicateurs de condition
 \texttt{NZP} lorsque cela est requis.
 
 Ce prototype a permis de comprendre et de mettre en œuvre les principes
@@ -194,23 +194,42 @@ les opérations arithmétiques et logiques (ADD, AND, NOT) à un sous-circuit
 dédié, l'ALU, afin de mieux refléter la séparation entre logique de contrôle
 et datapath.
 
-\subsection{Instructions actuellement supportées}
+Nous avons a étendu \texttt{Lc3Mini} afin de supporter les premières instructions 
+d'accès mémoire du LC-3.
+Pour cela, un mécanisme d'accès distinct à la mémoire de données a été introduit,
+en complément du port de lecture utilisé pour le \texttt{FETCH} des instructions.
 
-À ce stade du projet, le cœur \texttt{Lc3Mini} supporte un sous-ensemble
-cohérent et fonctionnel de LC-3, permettant l’exécution de programmes
-non triviaux incluant des branchements et des appels de sous-programmes.
+Ce mécanisme repose sur :
+\begin{itemize}
+\item un port de lecture mémoire dédié aux données ;
+\item un port d'écriture mémoire explicitement contrôlé ;
+\item un calcul d'adresse réalisé directement dans le cœur de contrôle
+      (sans passer par l'ALU).
+\end{itemize}
+
+Cette approche permet d'implémenter les instructions
+\texttt{LD}, \texttt{ST}, \texttt{LDR} et \texttt{STR} sans modifier l'ALU existant.
+
+\subsection{Instructions actuellement supportées}
 
 Les instructions implémentées sont les suivantes :
 \begin{itemize}
-\item \textbf{ADD}, \textbf{AND}, \textbf{NOT} : opérations arithmétiques et logiques via l’ALU ;
+\item \textbf{ADD}, \textbf{AND}, \textbf{NOT} : opérations arithmétiques et logiques via l'ALU ;
 \item \textbf{BR} : branchement conditionnel basé sur les indicateurs NZP ;
 \item \textbf{JMP}, \textbf{RET} : sauts inconditionnels et retour de sous-programme ;
-\item \textbf{JSR}, \textbf{JSRR} : appels de sous-programmes avec sauvegarde de l’adresse de retour ;
-\item \textbf{LEA} : calcul d’adresses relatives au compteur de programme.
+\item \textbf{JSR}, \textbf{JSRR} : appels de sous-programmes avec sauvegarde de l'adresse de retour ;
+\item \textbf{LEA} : calcul d'adresses relatives au compteur de programme ;
+\item \textbf{LD}, \textbf{ST} : chargement et stockage mémoire à adresse relative au PC ;
+\item \textbf{LDR}, \textbf{STR} : chargement et stockage mémoire à adresse calculée à partir d'un registre de base.
 \end{itemize}
 
-Les instructions mémoire (\texttt{LD}, \texttt{ST}, etc.) et les interruptions
-(\texttt{TRAP}) ne sont pas encore implémentées à ce stade.
+Les instructions de chargement (\texttt{LD}, \texttt{LDR}) mettent à jour les indicateurs
+de condition \texttt{NZP} en fonction de la valeur chargée.
+Les instructions de stockage (\texttt{ST}, \texttt{STR}) n'affectent pas ces indicateurs.
+
+Les instructions impliquant une indirection mémoire (\texttt{LDI}, \texttt{STI}),
+les interruptions logicielles (\texttt{TRAP}) ainsi que les décalages logiques
+ne sont pas encore implémentés à ce stade du projet.
 
 \subsection{ALU}
     ALU est un circuit nous permettant d'exécuter les opérations ADD, NOT et AND. 

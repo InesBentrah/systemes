@@ -247,7 +247,7 @@ ne sont pas encore implémentés à ce stade du projet.
     \end{enumerate}
     
 \subsection{Registers}
-    Regstres est un circuit qui gère l'écriture dans les registres. Nous voulons pouvoir signaler si l'on est dans une situation d'écriture dans un registre ou pas. De ce fait, nous avons écrit le circuit de la manière suivante : 
+    Registres est un circuit qui gère l'écriture dans les registres. Nous voulons pouvoir signaler si l'on est dans une situation d'écriture dans un registre ou pas. De ce fait, nous avons écrit le circuit de la manière suivante : 
     \begin{itemize}
         \item regWrite : il s'agit d'un flag d'écriture nous permettant de désigner une situation d'ecriture dans les registres
         \item write : Port (registre) d'écriture
@@ -262,6 +262,21 @@ ne sont pas encore implémentés à ce stade du projet.
         \item On place la valeur de writeData dans le registre write
         \item Dans tout les cas, on place respectivement la valeur des regsitres src1, src2 et write dans les variables readData1, readData2 et readDataDst
     \end{enumerate}
+
+\subsection{RAM}
+    L'un des points important que 'lon se pose dans ce genre de projet est : et la mémoire ?
+    Et à cette question, il y a deux réponses : ROM et RAM.
+    ROM (\textbf{Read-Only Memory}) est une mémoire qui nous permettrez seulemnt de lire (comme indiqué dans son nom), ce qui n'est pas l'option la plus adapté dans le cadre d'un micro-processeur. Donc nous avons décidez de nous penchez vers la deuxième solution : la RAM.
+    La RAM (\textbf{Random-Access Memory}) nous permet donc de stocker temporairement des données lors de l'exécution du programme. 
+    Nous avons donc décidez de structurez notre mémoire comme ceci : 
+    \begin{itemize}
+        \item depth\_memory et width\_memory : il s'agit, respectivement, du nombres de cases mémoire et de la largeur d'un "mot" (donc 16 bits dans notre cas)
+        \item r\_addr et w\_addr : respectivement les adresses de lecture et écriture
+        \item data\_r et data\_w : respectivement la valeur lue et la valeur à écrire
+        \item we : flag de permission d'écriture
+        \item save, fetch, load : flags qui nous indique le type d'instuctions passées (écriture ou lecture)
+        \item mem : il s'agit donc de la mémoire physique (permise grâce à l'objet Mem de SPinalHDL)
+    \end{itemize}
 
 % ======================================================
 \section{Contraintes techniques et environnement de développement}

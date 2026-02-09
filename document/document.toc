@@ -1,0 +1,14 @@
+\babel@toc {french}{}\relax 
+\contentsline {section}{\numberline {1}Introduction}{3}{section.1}%
+\contentsline {section}{\numberline {2}Choix du format de programme : bytecode LC-3}{3}{section.2}%
+\contentsline {section}{\numberline {3}Format des fichiers objets LC-3}{3}{section.3}%
+\contentsline {section}{\numberline {4}Production du bytecode LC-3}{3}{section.4}%
+\contentsline {section}{\numberline {5}Prototype d'interface utilisateur}{4}{section.5}%
+\contentsline {section}{\numberline {6}Prototype matériel minimal : \texttt {Lc3Mini}}{6}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Instructions actuellement supportées}{7}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}ALU}{7}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}Registers}{7}{subsection.6.3}%
+\contentsline {subsection}{\numberline {6.4}RAM}{8}{subsection.6.4}%
+\contentsline {section}{\numberline {7}Contraintes techniques et environnement de développement}{8}{section.7}%
+\contentsline {section}{\numberline {8}Démarche d'intégration du LC-3 sous SpinalHDL}{9}{section.8}%
+\contentsline {section}{\numberline {9}Bibliographie / Sitographie}{9}{section.9}%

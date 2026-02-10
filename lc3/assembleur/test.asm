@@ -1,4 +1,3 @@
-; Programme de test pour le prototype
 .ORIG x3000
 ADD R1, R1, #1
 ADD R2, R2, #2

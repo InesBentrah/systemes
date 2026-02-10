@@ -11,6 +11,7 @@ lazy val root = project
     libraryDependencies ++= Seq(
       "com.github.spinalhdl" % "spinalhdl-core_2.11" % "latest.release",
       "com.github.spinalhdl" % "spinalhdl-lib_2.11" % "latest.release",
-      compilerPlugin("com.github.spinalhdl" % "spinalhdl-idsl-plugin_2.11" % "latest.release")
+      compilerPlugin("com.github.spinalhdl" % "spinalhdl-idsl-plugin_2.11" % "latest.release"),
+      "org.scalameta" %% "munit" % "0.7.29" % Test
     )
   )

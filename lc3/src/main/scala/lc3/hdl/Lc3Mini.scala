@@ -51,6 +51,24 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
     // Lecture mémoire asynchrone à l'adresse PC
     val memWord = mem.readAsync(pc.asUInt.resized)
 
+    // Accès mémoire pour LD/ST/LDR/STR
+    val dAddr = UInt(16 bits)
+    val dRead = mem.readAsync(dAddr.resized)
+
+    val doWrite = Bool()
+    val wAddr = UInt(16 bits)
+    val wData = Bits(16 bits)
+
+    dAddr := 0
+    doWrite := False
+    wAddr := 0
+    wData := 0
+
+    mem.write(
+        address = wAddr.resized,
+        data = wData,
+        enable = doWrite
+    )
 
     // Sorties de debug :
 
@@ -64,10 +82,17 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
     // Opcode LC-3 : bits [15..12]
     val opcode = ir(15 downto 12).asUInt
 
-    // Champs registres pour ADD registre-registre
+    // Champs d'instruction pour les différentes opérations
     val dst  = ir(11 downto 9).asUInt
     val sr1 = ir(8 downto 6).asUInt
     val sr2 = ir(2 downto 0).asUInt
+
+
+    // Unité arithmétique et logique (ALU)
+    val alu = new Alu
+    alu.io.IR   := ir
+    alu.io.src1 := regs(sr1)
+    alu.io.src2 := regs(sr2)
 
 
     // Logique du processeur :
@@ -81,19 +106,25 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
             phase := True
         } .otherwise {
             // phase EXECUTE
-            // On incrémente le PC pour pointer sur l'instruction suivante
-            pc := (pc.asUInt + 1).asBits
-            // On revient en phase FETCH pour le cycle suivant
+            
+            // On revient en phase FETCH pour la prochaine instruction
             phase := False
 
-            // ADD registre-registre (Opcode = 0001 (0x1))
-            when(opcode === U(0x1)) {
-                // Lecture des registres sources
-                val a = regs(sr1)
-                val b = regs(sr2)
-                // Addition des deux valeurs
-                val y = (a.asSInt + b.asSInt).asBits
-                // Écriture du résultat dans le registre destination
+            // On incrémente le PC pour pointer vers la prochaine instruction
+            val pcNext = (pc.asSInt + 1).asBits
+            pc := pcNext
+
+            // Registre pour les opérations de chargement / stockage
+            val srStore = ir(11 downto 9).asUInt
+
+            // Offsets pour les instructins LDR et SDR
+            val off6 = ir(5 downto 0).asSInt.resize(16)
+
+            // Exécution des instructions selon l'opcode
+            // ADD, AND, NOT (opcodes = 0001, 0101, 1001)
+            when(opcode === U(0x1) || opcode === U(0x5) || opcode === U(0x9)) {
+                // Exécution de l'instruction via l'ALU
+                val y = alu.io.res
                 regs(dst) := y
                 
                 // Mise à jour des flags NZP
@@ -104,6 +135,116 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
                 } otherwise {
                     nzp := B"001" // P
                 }
+            }
+            // BR (opcode = 0000)
+            when(opcode === U(0x0)) {
+                // On récupère les flags NZP de l'instruction
+                val n = ir(11)
+                val z = ir(10)
+                val p = ir(9)
+
+                // On vérifie les conditions de saut en fonction des flags NZP
+                val condOk = (n & nzp(2)) | (z & nzp(1)) | (p & nzp(0))
+
+                // On calcule l'offset de saut (9 bits signés) à partir de l'instruction
+                val off9 = ir(8 downto 0).asSInt.resize(16)
+
+                when(condOk) {
+                    // Si la condition est vérifiée, on modifie le PC pour sauter à l'adresse cible
+                    pc := (pcNext.asSInt + off9).asBits
+                }
+            }
+            // JMP / RET (opcode = 1100)
+            when(opcode === U(0xC)) {
+                // On modifie le PC pour sauter à l'adresse contenue dans le registre sr1
+                pc := regs(sr1)
+            }
+            // JSR / JSRR (opcode = 0100)
+            when(opcode === U(0x4)) {
+                // On sauvegarde l'adresse de retour (PC+1) dans R7
+                regs(7) := pcNext
+
+                // On vérifie le bit 11 de l'instruction pour différencier JSR et JSRR
+                when(ir(11)) {
+                    // Si JSR : PC <- PC + offset avec offset de 11 bits
+                    val off11 = ir(10 downto 0).asSInt.resize(16)
+                    pc := (pcNext.asSInt + off11).asBits
+                } otherwise {
+                    // Si JSRR : PC <- R[BaseR] avec BaseR = sr1
+                    pc := regs(sr1)
+                }
+            }
+            // LEA (opcode = 1110)
+            when(opcode === U(0xE)) {
+                // On calcule l'adresse cible à partir du PC et de l'offset de 9 bits
+                val off9 = ir(8 downto 0).asSInt.resize(16)
+                val y = (pcNext.asSInt + off9).asBits
+
+                // On charge l'adresse calculée dans le registre de destination
+                regs(dst) := y
+
+                // On met à jour les flags NZP en fonction de la valeur chargée dans le registre
+                when(y === 0) {
+                    nzp := B"010"
+                } elsewhen(y(15)) {
+                    nzp := B"100"
+                } otherwise {
+                    nzp := B"001"
+                }
+            }
+            // LD (opcode = 0010)
+            when(opcode === U(0x2)) {
+                val off9 = ir(8 downto 0).asSInt.resize(16)
+                val addr = (pcNext.asSInt + off9).asUInt
+
+                dAddr := addr
+                val y = dRead
+
+                regs(dst) := y
+
+                when(y === 0) {
+                    nzp := B"010"
+                } elsewhen(y(15)) {
+                    nzp := B"100"
+                } otherwise {
+                    nzp := B"001"
+                }
+            }
+
+            // ST (opcode = 0011)
+            when(opcode === U(0x3)) {
+                val off9 = ir(8 downto 0).asSInt.resize(16)
+                val addr = (pcNext.asSInt + off9).asUInt
+
+                doWrite := True
+                wAddr := addr
+                wData := regs(srStore)
+            }
+            // LDR (opcode = 0110)
+            when(opcode === U(0x6)) {
+                val addr = (regs(sr1).asSInt + off6).asUInt
+
+                dAddr := addr
+                val y = dRead
+
+                regs(dst) := y
+
+                when(y === 0) { 
+                    nzp := B"010"
+                } elsewhen(y(15)) {
+                    nzp := B"100"
+                } otherwise {
+                    nzp := B"001"
+                }
+            }
+
+            // STR (opcode = 0111)
+            when(opcode === U(0x7)) {
+                val addr = (regs(sr1).asSInt + off6).asUInt
+
+                doWrite := True
+                wAddr := addr
+                wData := regs(srStore)
             }
         }
     }

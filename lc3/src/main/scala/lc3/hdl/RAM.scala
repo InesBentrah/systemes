@@ -10,7 +10,7 @@ class RAM(dataInit : Seq[BigInt]) extends Component {
         val dat_r = out Bits(16 bits)
 
         val data_w = in Bits(16 bits)
-        val w_addr = in Uint(16 bits)
+        val w_addr = in UInt(16 bits)
         val we = in Bool()
 
         val load = in Bool()
@@ -20,26 +20,26 @@ class RAM(dataInit : Seq[BigInt]) extends Component {
 
     val mem = Mem(Bits(width_memory bits), depth_memory)
 
-    mem.ini(dataInit.map(B(x, widt_memory bits)))
+    mem.init(dataInit.map(x => B(x, width_memory bits)))
 
-    val clockDomainRead = clockDomain {
+    val clockDomainRead = ClockDomain (
         clock = io.load,
         config = ClockDomainConfig(clockEdge = RISING)
-    }
+    )
 
-    val clockDomainWrite = clockDomain {
+    val clockDomainWrite = ClockDomain (
         clock = io.save,
         config = ClockDomainConfig(clockEdge = RISING)
-    }
+    )
 
-    val readArea = new ClockingArea(lockDomainRead) {
+    val readArea = new ClockingArea(clockDomainRead) {
         io.dat_r := mem.readSync(io.r_addr)
     }
 
-    val writeArea = new ClockArea(clockDomainWrite) {
+    val writeArea = new ClockingArea(clockDomainWrite) {
         when (io.save) {
             mem.write(
-                address = io.w_adr,
+                address = io.w_addr,
                 data = io.data_w
             )
         }

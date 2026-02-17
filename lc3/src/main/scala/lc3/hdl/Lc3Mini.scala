@@ -104,9 +104,9 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
             ir := memWord
             // On passe en phase EXECUTE
             phase := True
-        } .otherwise {
+        } otherwise {
             // phase EXECUTE
-            
+    
             // On revient en phase FETCH pour la prochaine instruction
             phase := False
 
@@ -120,13 +120,14 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
             // Offsets pour les instructins LDR et SDR
             val off6 = ir(5 downto 0).asSInt.resize(16)
 
-            // Exécution des instructions selon l'opcode
-            // ADD, AND, NOT (opcodes = 0001, 0101, 1001)
+            // ADD registre-registre (Opcode = 0001 (0x1))
             when(opcode === U(0x1) || opcode === U(0x5) || opcode === U(0x9)) {
-                // Exécution de l'instruction via l'ALU
-                val y = alu.io.res
+                registers.io.regWrite := True
+
+                // Addition des deux valeurs
+                val y = alu.io.res.asBits
                 regs(dst) := y
-                
+
                 // Mise à jour des flags NZP
                 when(y === 0) {
                     nzp := B"010" // Z

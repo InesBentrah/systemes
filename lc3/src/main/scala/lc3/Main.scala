@@ -2,6 +2,8 @@ package lc3
 
 import lc3.ui.TerminalUI
 import lc3.loader.ObjLoader
+import lc3.utils.Color
+import lc3.utils.Terminal
 
 import scala.io.StdIn
 import java.nio.file.Path
@@ -12,14 +14,16 @@ import spinal.core.sim._
 object Main {
 
   def main(args: Array[String]): Unit = {
+    Terminal.clear()
+
     // Liste tous les fichiers .obj du dossier 'binaries'
     val binDir = ObjLoader.defaultBinDir()
     val files = ObjLoader.listObjFiles(binDir)
 
     // Vérifie qu'au moins un fichier est présent
     if (files.isEmpty) {
-      println(s"Aucun .obj trouvé dans '${binDir.toAbsolutePath}'.")
-      println("Veuillez créer un dossier 'binaries/' et y mettre au moins un fichier .obj.")
+      println(Color.color(s"Aucun .obj trouvé dans '${binDir.toAbsolutePath}'.", Color.RED, false))
+      println(Color.bold("Veuillez créer un dossier 'binaries/' et y mettre au moins un fichier .obj."))
       sys.exit(1)
     }
 
@@ -50,11 +54,11 @@ object Main {
    * @return Le chemin du fichier choisi
    */
   private def chooseBinary(files: Vector[Path]): Path = {
-    println("Fichiers .obj disponibles :")
+    println(Color.bold("Fichiers .obj disponibles :"))
     files.zipWithIndex.foreach { case (p, i) => println(s"  ${i + 1}. ${p.getFileName}") }
 
     while (true) {
-      print("Numéro > ")
+      print(Color.bold("\nNuméro > "))
       val in = Option(StdIn.readLine()).getOrElse("").trim
       val idx = try in.toInt catch { case _: NumberFormatException => -1 }
 

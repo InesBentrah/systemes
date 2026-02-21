@@ -43,6 +43,84 @@
 A compléter
 
 % ======================================================
+\section{SpinalHDL : bibliothèque de description matérielle}
+
+SpinalHDL est une bibliothèque de description matérielle
+(\textit{Hardware Description Language / Library}, HDL) écrite en Scala.
+Elle permet de décrire un circuit numérique (processeur, mémoire, unité arithmétique, etc.)
+en s’appuyant sur Scala comme langage hôte.
+
+Contrairement à un programme classique, qui s’exécute séquentiellement
+instruction après instruction sur un processeur,
+une description matérielle représente une structure électronique :
+des registres, des mémoires et des blocs logiques qui fonctionnent
+en parallèle et évoluent au rythme d’une horloge.
+
+Dans SpinalHDL, nous utilisons principalement :
+
+\begin{itemize}
+\item \textbf{Component} : un composant matériel représentant un bloc du circuit ;
+\item \textbf{Bundle} : un regroupement de signaux formant une interface d’entrée/sortie ;
+\item \textbf{Bits / Bool / UInt} : des types représentant des valeurs binaires,
+      booléennes ou non signées ;
+\item \textbf{Reg} : un registre, c’est-à-dire une mémoire interne mise à jour
+      sur un front d’horloge ;
+\item \textbf{Mem} : une mémoire adressable contenant des mots de données ;
+\item \textbf{ClockDomain / ClockingArea} : des mécanismes permettant de définir
+      un domaine d’horloge et de synchroniser certaines parties du circuit.
+\end{itemize}
+
+\subsection{Simulation du circuit}
+
+Pour exécuter et tester notre processeur, nous utilisons
+l’environnement de simulation fourni par SpinalHDL
+(\texttt{spinal.core.sim}, appelé SpinalSim).
+Cet environnement permet de compiler la description matérielle
+et de simuler l’évolution du circuit à chaque cycle d’horloge.
+
+Dans notre projet, les tests reposent également sur
+\textbf{Verilator}.
+Verilator est un outil de simulation matérielle permettant
+d’exécuter efficacement un modèle généré à partir d’une description
+matérielle.
+Nous l’utilisons principalement dans le cadre des tests
+et de la validation du comportement du processeur.
+
+
+% ======================================================
+\section{Architecture globale}
+
+Le processeur implémenté suit une architecture séquentielle de type
+\textit{fetch–execute}.
+
+Le fonctionnement général peut être résumé de la manière suivante :
+
+\begin{enumerate}
+\item Le \textbf{PC} (Program Counter) fournit l’adresse de l’instruction.
+\item La mémoire principale est lue à cette adresse.
+\item L’instruction est chargée dans le \textbf{IR} (Instruction Register).
+\item L’opcode (bits 15 à 12) est analysé pour déterminer l’opération à effectuer.
+\item Selon l’instruction :
+      \begin{itemize}
+      \item l’ALU effectue un calcul arithmétique ou logique ;
+      \item un accès mémoire est réalisé (lecture ou écriture) ;
+      \item ou le PC est modifié pour effectuer un saut.
+      \end{itemize}
+\item Les indicateurs de condition \textbf{NZP} sont mis à jour si nécessaire.
+\item Le PC est mis à jour pour pointer vers la prochaine instruction.
+\end{enumerate}
+
+L’exécution est découpée en deux phases internes :
+\begin{itemize}
+\item \textbf{FETCH} : lecture et chargement de l’instruction ;
+\item \textbf{EXECUTE} : exécution effective de l’instruction.
+\end{itemize}
+
+Chaque instruction nécessite donc deux cycles successifs.
+Cette organisation permet un contrôle pas à pas de l’exécution
+dans le cadre de la simulation.
+
+% ======================================================
 \section{Choix du format de programme : bytecode LC-3}
 
 Initialement, nous envisagions de charger des programmes LC-3 directement à partir de fichiers
@@ -194,7 +272,7 @@ les opérations arithmétiques et logiques (ADD, AND, NOT) à un sous-circuit
 dédié, l'ALU, afin de mieux refléter la séparation entre logique de contrôle
 et datapath.
 
-Nous avons a étendu \texttt{Lc3Mini} afin de supporter les premières instructions 
+Nous avons étendu \texttt{Lc3Mini} afin de supporter les premières instructions 
 d'accès mémoire du LC-3.
 Pour cela, un mécanisme d'accès distinct à la mémoire de données a été introduit,
 en complément du port de lecture utilisé pour le \texttt{FETCH} des instructions.
@@ -231,6 +309,8 @@ Les instructions impliquant une indirection mémoire (\texttt{LDI}, \texttt{STI}
 les interruptions logicielles (\texttt{TRAP}) ainsi que les décalages logiques
 ne sont pas encore implémentés à ce stade du projet.
 
+
+
 \subsection{ALU}
     ALU est un circuit nous permettant d'exécuter les opérations ADD, NOT et AND. 
     Comme tout circuit, il dispose d'entrées et de sorties. Nous pouvons les lister de cette façon : 
@@ -260,15 +340,15 @@ ne sont pas encore implémentés à ce stade du projet.
     \begin{enumerate}
         \item Nous commençons par vérifier si le flag nous signale que l'on doit écrire une nouvelle valeur dans le registre. Si ce n'est pas le cas, on saute à l'étape 3.
         \item On place la valeur de writeData dans le registre write
-        \item Dans tout les cas, on place respectivement la valeur des regsitres src1, src2 et write dans les variables readData1, readData2 et readDataDst
+        \item Dans tout les cas, on place respectivement la valeur des registres src1, src2 et write dans les variables readData1, readData2 et readDataDst
     \end{enumerate}
 
 \subsection{RAM}
     L'un des points important que 'lon se pose dans ce genre de projet est : et la mémoire ?
     Et à cette question, il y a deux réponses : ROM et RAM.
-    ROM (\textbf{Read-Only Memory}) est une mémoire qui nous permettrez seulemnt de lire (comme indiqué dans son nom), ce qui n'est pas l'option la plus adapté dans le cadre d'un micro-processeur. Donc nous avons décidez de nous penchez vers la deuxième solution : la RAM.
+    ROM (\textbf{Read-Only Memory}) est une mémoire qui nous permettrez seulement de lire (comme indiqué dans son nom), ce qui n'est pas l'option la plus adaptée dans le cadre d'un micro-processeur. Donc nous avons décidé de nous pencher vers la deuxième solution : la RAM.
     La RAM (\textbf{Random-Access Memory}) nous permet donc de stocker temporairement des données lors de l'exécution du programme. 
-    Nous avons donc décidez de structurez notre mémoire comme ceci : 
+    Nous avons donc décidez de structurer notre mémoire comme ceci : 
     \begin{itemize}
         \item depth\_memory et width\_memory : il s'agit, respectivement, du nombres de cases mémoire et de la largeur d'un "mot" (donc 16 bits dans notre cas)
         \item r\_addr et w\_addr : respectivement les adresses de lecture et écriture
@@ -277,6 +357,132 @@ ne sont pas encore implémentés à ce stade du projet.
         \item save, fetch, load : flags qui nous indique le type d'instuctions passées (écriture ou lecture)
         \item mem : il s'agit donc de la mémoire physique (permise grâce à l'objet Mem de SPinalHDL)
     \end{itemize}
+
+% ======================================================
+\section{Exemple détaillé : instructions JSR et JSRR}
+
+Les instructions \texttt{JSR} (Jump to SubRoutine) et \texttt{JSRR} (Jump to SubRoutine Register)
+permettent d’effectuer un appel de sous-programme.
+Elles ont pour rôle de modifier le flot d’exécution
+tout en conservant l’adresse de retour.
+
+\subsection{Encodage}
+
+Ces instructions correspondent à l’opcode \texttt{0100}
+(bits 15 à 12 de l’instruction).
+
+Deux formes existent :
+
+\begin{itemize}
+\item \textbf{JSR} : saut relatif au PC avec un offset de 11 bits ;
+\item \textbf{JSRR} : saut vers l’adresse contenue dans un registre.
+\end{itemize}
+
+La distinction se fait via le bit 11 :
+
+\begin{itemize}
+\item si bit 11 = 1 → JSR ;
+\item si bit 11 = 0 → JSRR.
+\end{itemize}
+
+\subsection{Fonctionnement général}
+
+Dans les deux cas, le processeur commence par sauvegarder
+l’adresse de retour dans le registre \texttt{R7}.
+Cette adresse correspond à la valeur du PC après la phase FETCH
+(c’est-à-dire après l’incrément automatique du PC),
+donc l’adresse de l’instruction suivant l’appel.
+
+Cela permet, via l’instruction \texttt{RET},
+de revenir à l’instruction suivante après l’exécution du sous-programme.
+
+\subsection{Cas JSR}
+
+Dans le cas de \texttt{JSR} :
+
+\begin{itemize}
+\item les bits 10 à 0 représentent un offset signé sur 11 bits ;
+\item cet offset est étendu en signe sur 16 bits ;
+\item le nouveau PC devient : \texttt{PC + 1 + offset}.
+\end{itemize}
+
+Le saut est donc relatif à la position actuelle du programme.
+
+\subsection{Cas JSRR}
+
+Dans le cas de \texttt{JSRR} :
+
+\begin{itemize}
+\item le registre source (bits 8 à 6) contient l’adresse cible ;
+\item le PC est directement remplacé par la valeur de ce registre.
+\end{itemize}
+
+Ce mode permet des appels indirects,
+par exemple vers une adresse calculée dynamiquement.
+
+\subsection{Exemple concret avec décodage binaire}
+
+Considérons l’instruction suivante :
+
+\begin{center}
+\texttt{0100 1 00000000011}
+\end{center}
+
+Décomposition des 16 bits :
+
+\begin{itemize}
+\item bits 15 à 12 : \texttt{0100} → opcode JSR / JSRR ;
+\item bit 11 : \texttt{1} → mode JSR (saut relatif) ;
+\item bits 10 à 0 : \texttt{00000000011} → offset sur 11 bits.
+\end{itemize}
+
+L’offset codé correspond à la valeur décimale 3.
+Le bit de poids fort de l’offset (bit 10) vaut 0,
+donc l’extension en signe ne modifie pas la valeur.
+
+Supposons que l’instruction se situe à l’adresse \texttt{x3005}.
+
+Lors de la phase FETCH, le PC est automatiquement incrémenté.
+Au début de la phase EXECUTE, le PC vaut donc déjà \texttt{x3006}.
+
+Le déroulement est alors le suivant :
+
+\begin{enumerate}
+\item La valeur courante du PC (\texttt{x3006}) est sauvegardée dans le registre \texttt{R7}.
+\item L’offset signé (3) est ajouté au PC courant.
+\item Le nouveau PC devient \texttt{x3009}.
+\end{enumerate}
+
+L’exécution continue donc à l’adresse \texttt{x3009},
+qui correspond au début du sous-programme.
+
+\subsection{Cas JSRR}
+
+Considérons maintenant l’instruction :
+
+\begin{center}
+\texttt{0100 0 00 010 000000}
+\end{center}
+
+Décomposition :
+
+\begin{itemize}
+\item bits 15 à 12 : \texttt{0100} → opcode ;
+\item bit 11 : \texttt{0} → mode JSRR ;
+\item bits 8 à 6 : \texttt{010} → registre \texttt{R2}.
+\end{itemize}
+
+Dans ce cas :
+
+\begin{enumerate}
+\item La valeur \texttt{PC + 1} est sauvegardée dans \texttt{R7}.
+\item Le nouveau PC est remplacé directement par la valeur contenue
+      dans le registre \texttt{R2}.
+\end{enumerate}
+
+Il n’y a donc aucun calcul d’offset : le saut est indirect,
+et dépend entièrement du contenu du registre spécifié.
+
 
 % ======================================================
 \section{Contraintes techniques et environnement de développement}
@@ -315,7 +521,7 @@ appelé correctement. Cela a conduit à l'ajout de paramètres spécifiques dans
 la configuration \texttt{sbt}, notamment pour conserver l'accès à l'entrée
 standard lors de l'exécution interactive du programme (sinon, impossible d'utiliser le terminal).
 
-Le bût étant de pouvoir écrire et éxecuter des tests utilisant verilator : nous avons créer un bash qui téléchargera toutes les dépendances nécessaires.
+Le bût étant de pouvoir écrire et éxecuter des tests utilisant verilator : nous avons crée un bash qui téléchargera toutes les dépendances nécessaires.
 
 % ======================================================
 \section{Démarche d'intégration du LC-3 sous SpinalHDL}

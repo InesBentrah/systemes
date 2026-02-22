@@ -40,7 +40,50 @@
 \newpage
 
 \section{Introduction}
-A compléter
+
+Notre projet consiste en l'implémentation d'un micro-processeur 
+\textbf{LC-3} à l'aide du langage de description matérielle 
+\textbf{SpinalHDL}. L'objectif n'est pas de réaliser un simple interpréteur logiciel
+des instructions LC3, mais de modéliser l'architecture interne
+du processeur, avec les registres, gestion de la mémoire, 
+arithmétique et logique, cycles d'horloges, ...
+
+Le LC-3 est une architecture 16 bits utilisée
+à des fins pédagogiques pour introduire des notions d'architecture
+d'ordinateurs : jeu d'instructions, banc de registres, modes d'adressage,
+gestion des drapeaux de condition, et contrôle du flot d'exécution.
+Les instructions restent suffisamment simple pour être implémentées.
+
+Nous avons choisi d'utiliser \textbf{SpinalHDL}, bibliothèque de description
+matérielle écrite en Scala, pour plusieurs raisons :
+
+\begin{itemize}
+\item SpinalHDL permet de décrire explicitement la structure matérielle
+      d'un circuit (registres synchrones, logique combinatoire, mémoire).
+\item La bibliothèque est largement documentée et activement maintenue,
+      ce qui facilite la compréhension des mécanismes internes, contrairement à d'autres 
+      langages / bibliothèques (notamment en Python).
+\end{itemize}
+
+La simulation matérielle repose sur l'outil \textbf{Verilator},
+utilisé comme backend de compilation.
+Verilator traduit la description matérielle générée par SpinalHDL
+en un modèle exécutable performant, permettant de tester
+le processeur facilement, et garantit que le comportement qu'on observe correspond
+à une vraie simulation d'un circuit matériel,
+et non à une interprétation logicielle.
+
+Le projet inclut également :
+\begin{itemize}
+\item un chargeur de programmes LC-3 au format binaire (\texttt{.obj}) grâce à PennSim ;
+\item un backend de simulation permettant de piloter le cœur matériel ;
+\item une interface en terminal interactif pour exécuter les programmes
+      pas à pas et observer l'état interne du processeur.
+\end{itemize}
+
+L'ensemble constitue ainsi un environnement complet
+de modélisation et de simulation d'un processeur LC-3,
+dans lequel l'exécution repose exclusivement sur le modèle matériel décrit.
 
 % ======================================================
 \section{SpinalHDL : bibliothèque de description matérielle}
@@ -48,42 +91,42 @@ A compléter
 SpinalHDL est une bibliothèque de description matérielle
 (\textit{Hardware Description Language / Library}, HDL) écrite en Scala.
 Elle permet de décrire un circuit numérique (processeur, mémoire, unité arithmétique, etc.)
-en s’appuyant sur Scala comme langage hôte.
+en s'appuyant sur Scala comme langage hôte.
 
-Contrairement à un programme classique, qui s’exécute séquentiellement
+Contrairement à un programme classique, qui s'exécute séquentiellement
 instruction après instruction sur un processeur,
 une description matérielle représente une structure électronique :
 des registres, des mémoires et des blocs logiques qui fonctionnent
-en parallèle et évoluent au rythme d’une horloge.
+en parallèle et évoluent au rythme d'une horloge.
 
 Dans SpinalHDL, nous utilisons principalement :
 
 \begin{itemize}
 \item \textbf{Component} : un composant matériel représentant un bloc du circuit ;
-\item \textbf{Bundle} : un regroupement de signaux formant une interface d’entrée/sortie ;
+\item \textbf{Bundle} : un regroupement de signaux formant une interface d'entrée/sortie ;
 \item \textbf{Bits / Bool / UInt} : des types représentant des valeurs binaires,
       booléennes ou non signées ;
-\item \textbf{Reg} : un registre, c’est-à-dire une mémoire interne mise à jour
-      sur un front d’horloge ;
+\item \textbf{Reg} : un registre, c'est-à-dire une mémoire interne mise à jour
+      sur un front d'horloge ;
 \item \textbf{Mem} : une mémoire adressable contenant des mots de données ;
 \item \textbf{ClockDomain / ClockingArea} : des mécanismes permettant de définir
-      un domaine d’horloge et de synchroniser certaines parties du circuit.
+      un domaine d'horloge et de synchroniser certaines parties du circuit.
 \end{itemize}
 
 \subsection{Simulation du circuit}
 
 Pour exécuter et tester notre processeur, nous utilisons
-l’environnement de simulation fourni par SpinalHDL
+l'environnement de simulation fourni par SpinalHDL
 (\texttt{spinal.core.sim}, appelé SpinalSim).
 Cet environnement permet de compiler la description matérielle
-et de simuler l’évolution du circuit à chaque cycle d’horloge.
+et de simuler l'évolution du circuit à chaque cycle d'horloge.
 
 Dans notre projet, les tests reposent également sur
 \textbf{Verilator}.
 Verilator est un outil de simulation matérielle permettant
-d’exécuter efficacement un modèle généré à partir d’une description
+d'exécuter efficacement un modèle généré à partir d'une description
 matérielle.
-Nous l’utilisons principalement dans le cadre des tests
+Nous l'utilisons principalement dans le cadre des tests
 et de la validation du comportement du processeur.
 
 
@@ -96,13 +139,13 @@ Le processeur implémenté suit une architecture séquentielle de type
 Le fonctionnement général peut être résumé de la manière suivante :
 
 \begin{enumerate}
-\item Le \textbf{PC} (Program Counter) fournit l’adresse de l’instruction.
+\item Le \textbf{PC} (Program Counter) fournit l'adresse de l'instruction.
 \item La mémoire principale est lue à cette adresse.
-\item L’instruction est chargée dans le \textbf{IR} (Instruction Register).
-\item L’opcode (bits 15 à 12) est analysé pour déterminer l’opération à effectuer.
-\item Selon l’instruction :
+\item L'instruction est chargée dans le \textbf{IR} (Instruction Register).
+\item L'opcode (bits 15 à 12) est analysé pour déterminer l'opération à effectuer.
+\item Selon l'instruction :
       \begin{itemize}
-      \item l’ALU effectue un calcul arithmétique ou logique ;
+      \item l'ALU effectue un calcul arithmétique ou logique ;
       \item un accès mémoire est réalisé (lecture ou écriture) ;
       \item ou le PC est modifié pour effectuer un saut.
       \end{itemize}
@@ -110,15 +153,72 @@ Le fonctionnement général peut être résumé de la manière suivante :
 \item Le PC est mis à jour pour pointer vers la prochaine instruction.
 \end{enumerate}
 
-L’exécution est découpée en deux phases internes :
+L'exécution est découpée en deux phases internes :
 \begin{itemize}
-\item \textbf{FETCH} : lecture et chargement de l’instruction ;
-\item \textbf{EXECUTE} : exécution effective de l’instruction.
+\item \textbf{FETCH} : lecture et chargement de l'instruction ;
+\item \textbf{EXECUTE} : exécution effective de l'instruction.
 \end{itemize}
 
 Chaque instruction nécessite donc deux cycles successifs.
-Cette organisation permet un contrôle pas à pas de l’exécution
+Cette organisation permet un contrôle pas à pas de l'exécution
 dans le cadre de la simulation.
+
+% ======================================================
+\section{Architecture matérielle interne du cœur}
+
+Le cœur \texttt{Lc3Mini} modélise les principaux
+éléments du LC-3.
+
+\subsection{Registres principaux}
+
+Le processeur comporte :
+
+\begin{itemize}
+\item un \textbf{Program Counter (PC)}, registre 16 bits contenant
+      l’adresse de l’instruction courante ;
+\item un \textbf{Instruction Register (IR)}, stockant l’instruction
+      chargée lors de la phase FETCH ;
+\item un banc de \textbf{8 registres généraux} (R0 à R7),
+      chacun sur 16 bits ;
+\item un registre de \textbf{drapeaux NZP} (Negative, Zero, Positive),
+      codé sur 3 bits.
+\end{itemize}
+
+Ces registres sont modélisés comme des registres synchrones
+mis à jour sur front d’horloge.
+Leur valeur évolue uniquement lors d’un cycle actif déclenché
+par le signal \texttt{step}.
+
+\subsection{Séparation logique combinatoire / séquentielle}
+
+La description matérielle distingue :
+
+\begin{itemize}
+\item la \textbf{logique séquentielle} (mise à jour des registres
+      PC, IR, registres généraux, NZP) ;
+\item la \textbf{logique combinatoire} (ALU, calcul d’adresses,
+      conditions de branchement).
+\end{itemize}
+
+Cette séparation reflète l’organisation réelle
+d’un processeur : les registres conservent l’état,
+tandis que la logique combinatoire calcule les valeurs futures
+à partir de l’état courant.
+
+\subsection{Mémoire unifiée}
+
+La mémoire principale est modélisée comme une mémoire
+adressable de mots de 16 bits.
+Elle contient simultanément instructions et données,
+conformément au modèle Von Neumann du LC-3.
+
+Il existe deux types d'accès :
+
+\begin{itemize}
+\item lecture asynchrone pour le FETCH ;
+\item accès contrôlé (lecture/écriture) pour les instructions
+      de chargement et de stockage.
+\end{itemize}
 
 % ======================================================
 \section{Choix du format de programme : bytecode LC-3}
@@ -187,6 +287,25 @@ Nous procédons de la manière suivante :
 
 Cette approche permet de produire un bytecode LC-3 standard sans avoir à maintenir un assembleur
 dans le projet.
+
+% ======================================================
+\section{Flux complet d’exécution d’un programme}
+
+L’exécution d’un programme LC-3 dans notre projet
+se déroule selon les étapes suivantes :
+
+\begin{enumerate}
+\item Rédaction d’un programme en assembleur LC-3 (\texttt{.asm}).
+\item Assemblage via PennSim afin de produire un fichier objet binaire (\texttt{.obj}).
+\item Lecture du fichier \texttt{.obj} par le module \texttt{ObjLoader}.
+\item Initialisation de la mémoire du cœur matériel avec les mots binaires.
+\item Compilation avec SpinalHDL et lancement de la simulation.
+\item Avancement de la simulation par cycles ou par instructions complètes.
+\item Observation de l’évolution du PC, de l’IR, des registres et des indicateurs NZP.
+\end{enumerate}
+
+L’interface utilisateur n’exécute aucune instruction LC-3 elle-même, c'est juste une exécution de la simulation.
+Toutes les opérations sont réalisées exclusivement via SpinalHDL.
 
 % ======================================================
 
@@ -309,7 +428,28 @@ Les instructions impliquant une indirection mémoire (\texttt{LDI}, \texttt{STI}
 les interruptions logicielles (\texttt{TRAP}) ainsi que les décalages logiques
 ne sont pas encore implémentés à ce stade du projet.
 
+% ======================================================
+\subsection{Gestion détaillée des indicateurs NZP}
 
+NZP = Négatif, Zéro, Positif.
+
+Après toute instruction écrivant dans un registre
+(ADD, AND, NOT, LD, LDR, LEA), le résultat est analysé :
+
+\begin{itemize}
+\item si la valeur est égale à 0 : le drapeau Z est activé ;
+\item si le bit de signe (bit 15) vaut 1 : le drapeau N est activé ;
+\item sinon : le drapeau P est activé.
+\end{itemize}
+
+Les instructions de stockage (ST, STR) ne modifient pas ces indicateurs,
+car elles n’altèrent pas l’état des registres généraux.
+
+Lors d’une instruction \texttt{BR},
+les bits 11 à 9 de l’instruction spécifient quelles conditions
+(N, Z, P) doivent être testées.
+Le saut est effectué si l’une des conditions demandées
+correspond au contenu actuel du registre NZP.
 
 \subsection{ALU}
     ALU est un circuit nous permettant d'exécuter les opérations ADD, NOT et AND. 
@@ -362,20 +502,20 @@ ne sont pas encore implémentés à ce stade du projet.
 \section{Exemple détaillé : instructions JSR et JSRR}
 
 Les instructions \texttt{JSR} (Jump to SubRoutine) et \texttt{JSRR} (Jump to SubRoutine Register)
-permettent d’effectuer un appel de sous-programme.
-Elles ont pour rôle de modifier le flot d’exécution
-tout en conservant l’adresse de retour.
+permettent d'effectuer un appel de sous-programme.
+Elles ont pour rôle de modifier le flot d'exécution
+tout en conservant l'adresse de retour.
 
 \subsection{Encodage}
 
-Ces instructions correspondent à l’opcode \texttt{0100}
-(bits 15 à 12 de l’instruction).
+Ces instructions correspondent à l'opcode \texttt{0100}
+(bits 15 à 12 de l'instruction).
 
 Deux formes existent :
 
 \begin{itemize}
 \item \textbf{JSR} : saut relatif au PC avec un offset de 11 bits ;
-\item \textbf{JSRR} : saut vers l’adresse contenue dans un registre.
+\item \textbf{JSRR} : saut vers l'adresse contenue dans un registre.
 \end{itemize}
 
 La distinction se fait via le bit 11 :
@@ -388,13 +528,13 @@ La distinction se fait via le bit 11 :
 \subsection{Fonctionnement général}
 
 Dans les deux cas, le processeur commence par sauvegarder
-l’adresse de retour dans le registre \texttt{R7}.
+l'adresse de retour dans le registre \texttt{R7}.
 Cette adresse correspond à la valeur du PC après la phase FETCH
-(c’est-à-dire après l’incrément automatique du PC),
-donc l’adresse de l’instruction suivant l’appel.
+(c'est-à-dire après l'incrément automatique du PC),
+donc l'adresse de l'instruction suivant l'appel.
 
-Cela permet, via l’instruction \texttt{RET},
-de revenir à l’instruction suivante après l’exécution du sous-programme.
+Cela permet, via l'instruction \texttt{RET},
+de revenir à l'instruction suivante après l'exécution du sous-programme.
 
 \subsection{Cas JSR}
 
@@ -413,7 +553,7 @@ Le saut est donc relatif à la position actuelle du programme.
 Dans le cas de \texttt{JSRR} :
 
 \begin{itemize}
-\item le registre source (bits 8 à 6) contient l’adresse cible ;
+\item le registre source (bits 8 à 6) contient l'adresse cible ;
 \item le PC est directement remplacé par la valeur de ce registre.
 \end{itemize}
 
@@ -422,7 +562,7 @@ par exemple vers une adresse calculée dynamiquement.
 
 \subsection{Exemple concret avec décodage binaire}
 
-Considérons l’instruction suivante :
+Considérons l'instruction suivante :
 
 \begin{center}
 \texttt{0100 1 00000000011}
@@ -436,11 +576,11 @@ Décomposition des 16 bits :
 \item bits 10 à 0 : \texttt{00000000011} → offset sur 11 bits.
 \end{itemize}
 
-L’offset codé correspond à la valeur décimale 3.
-Le bit de poids fort de l’offset (bit 10) vaut 0,
-donc l’extension en signe ne modifie pas la valeur.
+L'offset codé correspond à la valeur décimale 3.
+Le bit de poids fort de l'offset (bit 10) vaut 0,
+donc l'extension en signe ne modifie pas la valeur.
 
-Supposons que l’instruction se situe à l’adresse \texttt{x3005}.
+Supposons que l'instruction se situe à l'adresse \texttt{x3005}.
 
 Lors de la phase FETCH, le PC est automatiquement incrémenté.
 Au début de la phase EXECUTE, le PC vaut donc déjà \texttt{x3006}.
@@ -449,16 +589,16 @@ Le déroulement est alors le suivant :
 
 \begin{enumerate}
 \item La valeur courante du PC (\texttt{x3006}) est sauvegardée dans le registre \texttt{R7}.
-\item L’offset signé (3) est ajouté au PC courant.
+\item L'offset signé (3) est ajouté au PC courant.
 \item Le nouveau PC devient \texttt{x3009}.
 \end{enumerate}
 
-L’exécution continue donc à l’adresse \texttt{x3009},
+L'exécution continue donc à l'adresse \texttt{x3009},
 qui correspond au début du sous-programme.
 
 \subsection{Cas JSRR}
 
-Considérons maintenant l’instruction :
+Considérons maintenant l'instruction :
 
 \begin{center}
 \texttt{0100 0 00 010 000000}
@@ -480,7 +620,7 @@ Dans ce cas :
       dans le registre \texttt{R2}.
 \end{enumerate}
 
-Il n’y a donc aucun calcul d’offset : le saut est indirect,
+Il n'y a donc aucun calcul d'offset : le saut est indirect,
 et dépend entièrement du contenu du registre spécifié.
 
 
@@ -543,6 +683,33 @@ entre le modèle simulé et l'architecture réelle du processeur.
 L'interface utilisateur se contente d'avancer la simulation par cycles ou par
 instructions complètes, et d'afficher l'état interne du processeur
 (PC, IR, registres, indicateurs NZP) à des fins de débogage et de compréhension.
+
+% ======================================================
+\section{Choix d’implémentation et limitations}
+
+\subsection{Instructions non implémentées}
+
+Certaines instructions du LC-3 ne sont pas encore supportées :
+
+\begin{itemize}
+\item instructions à indirection mémoire (LDI, STI) ;
+\item interruptions logicielles complètes (TRAP avancées) ;
+\item mécanismes d’interruptions matérielles.
+\end{itemize}
+
+\subsection{Limites de la simulation}
+
+Bien que le comportement fonctionnel soit réaliste,
+la simulation ne modélise pas :
+
+\begin{itemize}
+\item les délais réels de propagation ;
+\item les contraintes temporelles physiques ;
+\item les phénomènes électriques / élécroniques, étant donné que ce n'est pas le but de notre projet
+\end{itemize}
+
+Le modèle reste donc un modèle logique,
+destiné à la compréhension architecturale.
 
 % ======================================================
 

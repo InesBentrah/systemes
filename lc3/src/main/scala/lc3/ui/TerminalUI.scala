@@ -40,8 +40,7 @@ final class TerminalUI(backend: SpinalBackend, origin: Int, programName: String)
 
     println()
     println(Terminal.center(Color.color("====== LC-3 ======", Color.CYAN, true)))
-    println(Color.bold("Commandes : "))
-    println("'↵' = step   'c' = clear   'r' = reset   'q' = quitter   'h' = hexadécimal   'd' = décimal   'b' = binaire ")
+    printCmd()
 
     while (running) {
       render(mode)
@@ -57,17 +56,27 @@ final class TerminalUI(backend: SpinalBackend, origin: Int, programName: String)
           backend.reset(origin)
           println("Réinitialisation : PC = origin, regs = 0")
 
-        case "h" | "hexadecimal" | "hexadécimal" =>
+        case "hexa" | "hexadecimal" | "hexadécimal" =>
           convertBase = "hexadecimal"
 
-        case "d" | "decimal" | "décimal" =>
+        case "deci" | "decimal" | "décimal" =>
           convertBase = "decimal"
 
-        case "b" | "binaire" =>
+        case "bin" | "binaire" =>
           convertBase = "binaire"
 
         case "c" | "clear" =>
           Terminal.clear()
+
+        case "?" | "help" =>
+          printCmd()
+
+        case "b" | "back" =>
+          // if (mode == "instructions") backend.undoInstruction()
+          // else backend.undoCycle()
+
+        case "ch" | "choose" =>
+          changeValue()
 
         case _ =>
           // Avancer d'une étape : 1 phase en mode 'cycles', 3 phases en mode 'instructions'
@@ -79,6 +88,45 @@ final class TerminalUI(backend: SpinalBackend, origin: Int, programName: String)
             println(Color.blink("Fin du programme", Color.CYAN, true)); running = false
           }
       }
+    }
+  }
+
+  private def printCmd(): Unit = {
+    println(Color.bold("Commandes : "))
+    println("'↵' = step   'c' = clear   'r' = reset   'q' = quitter   'hexa' = hexadécimal")
+    println("'deci' = décimal   'bin' = binaire   '?' = help   'b' = back   'ch' = choose")
+  }
+
+  private def changeValue() : Unit = {
+    println(Color.bold("Changer la valeur :"))
+
+    val choix = Terminal.selectOption(List(Color.bold("1. D'un registre ?"), Color.bold("2. Des flags NZP ?"), Color.bold("3. En vrai de vrai... J'annule...")))
+
+    choix match {
+      case 1 =>
+        print(Color.bold("Numéro du registre > "))
+        val reg = Option(StdIn.readLine()).getOrElse("").trim.toInt
+        if (reg < 0 || reg > 7) {
+          println(Color.color("Numéro de registre invalide. Doit être entre 0 et 7.", Color.RED, false))
+          return
+        }
+
+        print(Color.bold("Nouvelle valeur > "))
+        val value = Option(StdIn.readLine()).getOrElse("").trim.toInt
+        //backend.setReg(reg, value)
+
+      case 2 =>
+        print(Color.bold("Nouvelle valeur des flags NZP (binaire, ex: 010) > "))
+        val nzpStr = Option(StdIn.readLine()).getOrElse("").trim
+        if (!nzpStr.matches("[01]{3}")) {
+          println(Color.color("Format invalide. Entrer 3 bits comme 010.", Color.RED, false))
+          return
+        }
+        val nzpValue = Integer.parseInt(nzpStr, 2)
+        //backend.setNZP(nzpValue)
+
+      case 3 | _ =>
+        return
     }
   }
 

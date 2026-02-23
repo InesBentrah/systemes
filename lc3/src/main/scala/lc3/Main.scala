@@ -55,18 +55,9 @@ object Main {
    */
   private def chooseBinary(files: Vector[Path]): Path = {
     println(Color.bold("Fichiers .obj disponibles :"))
-    files.zipWithIndex.foreach { case (p, i) => println(s"  ${i + 1}. ${p.getFileName}") }
+    val fileNames: List[String] = files.map(_.getFileName.toString).toList
 
-    while (true) {
-      print(Color.bold("\nNuméro > "))
-      val in = Option(StdIn.readLine()).getOrElse("").trim
-      val idx = try in.toInt catch { case _: NumberFormatException => -1 }
-
-      // On vérif que le num est valide
-      if (idx >= 1 && idx <= files.length) return files(idx - 1)
-      println("Numéro invalide.")
-    }
-
-    files.head
+    val selected = Terminal.selectOption(fileNames)
+    files(selected)
   }
 }

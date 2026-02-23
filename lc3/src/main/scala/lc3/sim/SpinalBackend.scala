@@ -1,5 +1,4 @@
 package lc3.sim
-
 import lc3.hdl.Lc3Mini
 import spinal.core.sim._
 

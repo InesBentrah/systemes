@@ -14,17 +14,17 @@ class Alu extends Component {
     val isImm = io.IR(5) // Est ce que l'un des src est un immédiat ?
     val imm5 = io.IR(4 downto 0).asSInt.resize(16) // Valeur de l'immédiat
 
-    io.res := 0
+    io.res := B(0, 16 bits)
 
     switch(op) {
         is(B"0001") { // 0001 -> ADD
-            val op2 = isImm ? imm5.asBits | io.src2
+            val op2 = Mux(isImm, imm5.asBits, io.src2)
             io.res := (io.src1.asSInt + op2.asSInt).asBits
         }
 
         is (B"0101") { // 0101 -> AND
-            val op2 = isImm ? imm5.asBits | io.src2
-            io.res := (io.src1 & op2.asBits)
+            val op2 = Mux(isImm, imm5.asBits, io.src2)
+            io.res := (io.src1 & op2)
         }  
 
         is (B"1001") { // 1001 -> NOT

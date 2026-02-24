@@ -16,15 +16,15 @@ class Registers extends Component {
         val readDataDst = out Bits(16 bits)
     }
 
-    val regs = Vec(Reg(Bits(16 bits)) init(0), 8) // Registres R0..R7
+    val registers = Vec(Reg(Bits(16 bits)) init(0), 8) // Registres R0..R7
 
     // Vérification du flag d'écriture
     when (io.regWrite) { 
-        regs(io.write) := io.writeData
+        registers(io.write) := io.writeData
     }
 
     // Écriture des valeurs des registres src1, src2 et dst
-    io.readData1 := regs(io.src1)
-    io.readData2 := regs(io.src2)
-    io.readDataDst := regs(io.write)
+    io.readData1 := registers(io.src1)
+    io.readData2 := registers(io.src2)
+    io.readDataDst := registers(io.write)
 }

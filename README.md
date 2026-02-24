@@ -8,7 +8,7 @@ java -jar PennSim.jar
 
 Dans la première case de l'interface, tapez :
 ```
-as assembleur/[nom du fichier].asm
+as lc3/assembleur/[nom du fichier].asm
 ```
 
 Un fichier ```.obj``` ainsi qu'un ```.sym``` seront ainsi générés dans le dossier ```assembleur```.

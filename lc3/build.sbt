@@ -12,6 +12,13 @@ lazy val root = project
       "com.github.spinalhdl" % "spinalhdl-core_2.11" % "latest.release",
       "com.github.spinalhdl" % "spinalhdl-lib_2.11" % "latest.release",
       compilerPlugin("com.github.spinalhdl" % "spinalhdl-idsl-plugin_2.11" % "latest.release"),
-      "org.scalameta" %% "munit" % "0.7.29" % Test
+      "de.vandermeer" % "asciitable" % "0.3.2"
+    ),
+
+    scalacOptions ++= Seq(
+      "-feature",
+      "-deprecation",
+      "-unchecked",
+      "-language:reflectiveCalls"
     )
   )

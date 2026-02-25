@@ -4,7 +4,7 @@ import spinal.core._
 import spinal.core.sim._
 
 // Cœur LC-3 MINIMAL en SpinalHDL
-class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Component {
+class Lc3Mini(initMem: Array[Int] = null) extends Component {
 
     // Interface du processeur
     val io = new Bundle {
@@ -54,35 +54,12 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
     // Mémoire principale :
 
     // Mémoire de mots de 16 bits
-    val mem = Mem(Bits(16 bits), memDepth)
+    val ram = new RAM(initMem)
+    ram.io.addr := U(0)
+    ram.io.data_w := B(0)
+    ram.io.save := False
+    ram.io.load := False
 
-    // Init mémoire si spécifiée
-    if (initMem != null) {
-        require(initMem.length == memDepth, s"initMem doit faire $memDepth mots")
-        mem.initBigInt(initMem.map(w => BigInt(w & 0xFFFF)))
-    }
-
-    // Lecture mémoire asynchrone à l'adresse PC
-    val memWord = mem.readAsync(pc.asUInt.resized)
-
-    // Accès mémoire pour LD/ST/LDR/STR
-    val dAddr = UInt(16 bits)
-    val dRead = mem.readAsync(dAddr.resized)
-
-    val doWrite = Bool()
-    val wAddr = UInt(16 bits)
-    val wData = Bits(16 bits)
-
-    dAddr := 0
-    doWrite := False
-    wAddr := 0
-    wData := 0
-
-    mem.write(
-        address = wAddr.resized,
-        data = wData,
-        enable = doWrite
-    )
 
     // Sorties de debug :
 
@@ -105,7 +82,9 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
         // phase FETCH
         when(!phase) {
             // On charge l'instruction depuis la mémoire
-            ir := memWord
+            ram.io.load := True
+            ram.io.addr := pc.asUInt
+            ir := ram.io.data_r
             // On passe en phase EXECUTE
             phase := True
         } .otherwise {
@@ -210,8 +189,9 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
                 val off9 = ir(8 downto 0).asSInt.resize(16)
                 val addr = (pcNext.asSInt + off9).asUInt
 
-                dAddr := addr
-                val y = dRead
+                ram.io.load := True
+                ram.io.addr := addr
+                val y = ram.io.data_r
 
                 regs.io.write := dst
                 regs.io.writeData := y
@@ -231,18 +211,20 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
                 val off9 = ir(8 downto 0).asSInt.resize(16)
                 val addr = (pcNext.asSInt + off9).asUInt
 
-                doWrite := True
-                wAddr := addr
+                ram.io.save := True
+                ram.io.addr := addr
+
                 regs.io.src1 := srStore
-                wData := regs.io.readData1
+                ram.io.data_w := regs.io.readData1
             }
             // LDR (opcode = 0110)
             when(opcode === U(0x6)) {
                 regs.io.src1 := sr1
                 val addr = (regs.io.readData1.asSInt + off6).asUInt
 
-                dAddr := addr
-                val y = dRead
+                ram.io.load := True
+                ram.io.addr := addr
+                val y = ram.io.data_r
 
                 regs.io.write := dst
                 regs.io.writeData := y
@@ -262,10 +244,11 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
                 regs.io.src1 := sr1 
                 val addr = (regs.io.readData1.asSInt + off6).asUInt
 
-                doWrite := True
-                wAddr := addr
+                ram.io.save := True
+                ram.io.addr := addr
+
                 regs.io.src2 := srStore
-                wData := regs.io.readData2
+                ram.io.data_w := regs.io.readData2
             }
         }
     }

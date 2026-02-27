@@ -19,8 +19,8 @@ final class SpinalBackend(dut: Lc3Mini) {
 
   def nzp: Int = dut.io.nzpDbg.toBigInt.toInt & 0x7
 
-  def reg(i: Int): Int = dut.regs.registers(i).toBigInt.toInt & 0xFFFF
-
+  // def reg(i : Int) : Int = dut.io.regsDbg(i).toBigInt.toInt & 0xFFFF
+  
   /**
    * Réinitialise l'état pour démarrer une simulation depuis l'adresse spécifiée.
    * @param origin L'adresse de départ (valeur initiale du PC)
@@ -29,7 +29,6 @@ final class SpinalBackend(dut: Lc3Mini) {
     dut.pc   #= origin
     dut.ir   #= 0
     dut.phase #= false
-    (0 until 8).foreach(i => dut.regs.registers(i) #= 0)
     dut.nzp  #= 0x2 // flag Z = 1 par défaut (valeur zéro)
   }
 

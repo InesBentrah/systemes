@@ -12,6 +12,7 @@ class Lc3Mini(initMem: Array[Int] = null) extends Component {
         val pcDbg  = out Bits(16 bits)  // PC pour affichage/debug
         val irDbg  = out Bits(16 bits)  // IR pour affichage/debug
         val nzpDbg = out Bits(3 bits)   // NZP pour affichage/debug
+        val regsDbg = out Vec(Reg(Bits(16 bits)), 8)
     }
 
 
@@ -39,7 +40,7 @@ class Lc3Mini(initMem: Array[Int] = null) extends Component {
 
     // Banc de registres R0..R7
     val regs = new Registers
-    regs.registers.simPublic()
+    regs.io.registers.simPublic()
     regs.io.regWrite := False
     regs.io.write := U(0)
     regs.io.writeData := B(0)
@@ -66,7 +67,7 @@ class Lc3Mini(initMem: Array[Int] = null) extends Component {
     io.pcDbg  := pc
     io.irDbg  := ir
     io.nzpDbg := nzp
-
+    io.regsDbg := regs.io.registers
 
     // Decodeur minimal : 
 

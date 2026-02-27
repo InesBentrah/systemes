@@ -108,7 +108,7 @@ final class TerminalUI(backend: SpinalBackend, origin: Int, programName: String)
     val at = new AsciiTable()
     at.addRule()
 
-    at.addRow("Regitres", "Valeur du registre")
+    at.addRow("Registres", "Valeur du registre")
     at.addRule()
     for (i <- 0 until 8) {
       at.addRow(s"R${Base.w3("decimal", i)}", s"${Base.w16(convertBase, backend.reg(i))}")

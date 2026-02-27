@@ -4,14 +4,17 @@ import spinal.core._
 import spinal.core.sim._
 
 // Cœur LC-3 MINIMAL en SpinalHDL
-class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Component {
+class Lc3Mini(initMem: Array[Int] = null) extends Component {
 
     // Interface du processeur
     val io = new Bundle {
-        val step   = in Bool()          // Impulsion : avance d’un micro-cycle
-        val pcDbg  = out Bits(16 bits)  // PC pour affichage/debug
-        val irDbg  = out Bits(16 bits)  // IR pour affichage/debug
-        val nzpDbg = out Bits(3 bits)   // NZP pour affichage/debug
+        val step   = in Bool()                             // Impulsion : avance d’un micro-cycle
+        val pcDbg  = out Bits(16 bits)                     // PC pour affichage/debug/sauvegarde
+        val irDbg  = out Bits(16 bits)                     // IR pour affichage/debug/sauvegarde
+        val nzpDbg = out Bits(3 bits)                      // NZP pour affichage/debug/sauvegarde
+        val regsDbg = out Vec(Reg(Bits(16 bits)), 8)       // Registres pour la debug/sauvegarde
+        val ramAccesAddrDbg = out UInt(16 bits)            // Accès par l'adresse de la RAM pour la debug/sauvegarde
+        val ramAccesDataDbg = out Bits(16 bits)            // Accès par la donnée de la RAM pour la debug/sauvegarde
     }
 
 
@@ -26,59 +29,6 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
     val ir = Reg(Bits(16 bits)) init(0)
     ir.simPublic()
 
-    val phase = Reg(Bool()) init(False) // false = FETCH et true = EXEC
-    phase.simPublic()
-
-    // Banc de registres R0..R7
-    val regs = Vec(Reg(Bits(16 bits)) init(0), 8)
-    regs.simPublic()
-
-    val nzp = Reg(Bits(3 bits)) init(B"010") // Flags N,Z,P 
-    nzp.simPublic()
-
-
-    // Mémoire principale :
-
-    // Mémoire de mots de 16 bits
-    val mem = Mem(Bits(16 bits), memDepth)
-
-    // Init mémoire si spécifiée
-    if (initMem != null) {
-        require(initMem.length == memDepth, s"initMem doit faire $memDepth mots")
-        mem.initBigInt(initMem.map(w => BigInt(w & 0xFFFF)))
-    }
-
-    // Lecture mémoire asynchrone à l'adresse PC
-    val memWord = mem.readAsync(pc.asUInt.resized)
-
-    // Accès mémoire pour LD/ST/LDR/STR
-    val dAddr = UInt(16 bits)
-    val dRead = mem.readAsync(dAddr.resized)
-
-    val doWrite = Bool()
-    val wAddr = UInt(16 bits)
-    val wData = Bits(16 bits)
-
-    dAddr := 0
-    doWrite := False
-    wAddr := 0
-    wData := 0
-
-    mem.write(
-        address = wAddr.resized,
-        data = wData,
-        enable = doWrite
-    )
-
-    // Sorties de debug :
-
-    io.pcDbg  := pc
-    io.irDbg  := ir
-    io.nzpDbg := nzp
-
-
-    // Decodeur minimal : 
-
     // Opcode LC-3 : bits [15..12]
     val opcode = ir(15 downto 12).asUInt
 
@@ -87,13 +37,50 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
     val sr1 = ir(8 downto 6).asUInt
     val sr2 = ir(2 downto 0).asUInt
 
+    val phase = Reg(Bool()) init(False) // false = FETCH et true = EXEC
+    phase.simPublic()
+
+    // Banc de registres R0..R7
+    val regs = new Registers
+    regs.io.registers.simPublic()
+    regs.io.regWrite := False
+    regs.io.write := U(0)
+    regs.io.writeData := B(0)
+
+    regs.io.src1 := sr1
+    regs.io.src2 := sr2
+
+    val nzp = Reg(Bits(3 bits)) init(B"010") // Flags N,Z,P 
+    nzp.simPublic()
+
+
+    // Mémoire principale :
+
+    // Mémoire de mots de 16 bits
+    val ram = new RAM(initMem)
+    ram.io.addr := U(0)
+    ram.io.data_w := B(0)
+    ram.io.save := False
+    ram.io.load := False
+
+    io.ramAccesAddrDbg := ram.io.addr
+    io.ramAccesDataDbg := ram.io.data_r
+
+
+    // Sorties de debug :
+
+    io.pcDbg  := pc
+    io.irDbg  := ir
+    io.nzpDbg := nzp
+    io.regsDbg := regs.io.registers
+
+    // Decodeur minimal : 
 
     // Unité arithmétique et logique (ALU)
     val alu = new Alu
     alu.io.IR   := ir
-    alu.io.src1 := regs(sr1)
-    alu.io.src2 := regs(sr2)
-
+    alu.io.src1 := regs.io.readData1
+    alu.io.src2 := regs.io.readData2
 
     // Logique du processeur :
 
@@ -101,7 +88,9 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
         // phase FETCH
         when(!phase) {
             // On charge l'instruction depuis la mémoire
-            ir := memWord
+            ram.io.load := True
+            ram.io.addr := pc.asUInt
+            ir := ram.io.data_r
             // On passe en phase EXECUTE
             phase := True
         } .otherwise {
@@ -125,8 +114,11 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
             when(opcode === U(0x1) || opcode === U(0x5) || opcode === U(0x9)) {
                 // Exécution de l'instruction via l'ALU
                 val y = alu.io.res
-                regs(dst) := y
-                
+                regs.io.regWrite := True
+                regs.io.write := dst 
+                regs.io.writeData := y
+
+        
                 // Mise à jour des flags NZP
                 when(y === 0) {
                     nzp := B"010" // Z
@@ -157,12 +149,15 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
             // JMP / RET (opcode = 1100)
             when(opcode === U(0xC)) {
                 // On modifie le PC pour sauter à l'adresse contenue dans le registre sr1
-                pc := regs(sr1)
+                regs.io.src1 := sr1
+                pc := regs.io.readData1
             }
             // JSR / JSRR (opcode = 0100)
             when(opcode === U(0x4)) {
                 // On sauvegarde l'adresse de retour (PC+1) dans R7
-                regs(7) := pcNext
+                regs.io.write := U(7)
+                regs.io.writeData := pcNext
+                regs.io.regWrite := True
 
                 // On vérifie le bit 11 de l'instruction pour différencier JSR et JSRR
                 when(ir(11)) {
@@ -171,7 +166,8 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
                     pc := (pcNext.asSInt + off11).asBits
                 } otherwise {
                     // Si JSRR : PC <- R[BaseR] avec BaseR = sr1
-                    pc := regs(sr1)
+                    regs.io.src1 := sr1
+                    pc := regs.io.readData1
                 }
             }
             // LEA (opcode = 1110)
@@ -181,7 +177,9 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
                 val y = (pcNext.asSInt + off9).asBits
 
                 // On charge l'adresse calculée dans le registre de destination
-                regs(dst) := y
+                regs.io.write := dst
+                regs.io.writeData := y
+                regs.io.regWrite := True
 
                 // On met à jour les flags NZP en fonction de la valeur chargée dans le registre
                 when(y === 0) {
@@ -197,10 +195,13 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
                 val off9 = ir(8 downto 0).asSInt.resize(16)
                 val addr = (pcNext.asSInt + off9).asUInt
 
-                dAddr := addr
-                val y = dRead
+                ram.io.load := True
+                ram.io.addr := addr
+                val y = ram.io.data_r
 
-                regs(dst) := y
+                regs.io.write := dst
+                regs.io.writeData := y
+                regs.io.regWrite := True
 
                 when(y === 0) {
                     nzp := B"010"
@@ -216,18 +217,24 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
                 val off9 = ir(8 downto 0).asSInt.resize(16)
                 val addr = (pcNext.asSInt + off9).asUInt
 
-                doWrite := True
-                wAddr := addr
-                wData := regs(srStore)
+                ram.io.save := True
+                ram.io.addr := addr
+
+                regs.io.src1 := srStore
+                ram.io.data_w := regs.io.readData1
             }
             // LDR (opcode = 0110)
             when(opcode === U(0x6)) {
-                val addr = (regs(sr1).asSInt + off6).asUInt
+                regs.io.src1 := sr1
+                val addr = (regs.io.readData1.asSInt + off6).asUInt
 
-                dAddr := addr
-                val y = dRead
+                ram.io.load := True
+                ram.io.addr := addr
+                val y = ram.io.data_r
 
-                regs(dst) := y
+                regs.io.write := dst
+                regs.io.writeData := y
+                regs.io.regWrite := True
 
                 when(y === 0) { 
                     nzp := B"010"
@@ -240,11 +247,14 @@ class Lc3Mini(memDepth: Int = 1 << 16, initMem: Array[Int] = null) extends Compo
 
             // STR (opcode = 0111)
             when(opcode === U(0x7)) {
-                val addr = (regs(sr1).asSInt + off6).asUInt
+                regs.io.src1 := sr1 
+                val addr = (regs.io.readData1.asSInt + off6).asUInt
 
-                doWrite := True
-                wAddr := addr
-                wData := regs(srStore)
+                ram.io.save := True
+                ram.io.addr := addr
+
+                regs.io.src2 := srStore
+                ram.io.data_w := regs.io.readData2
             }
         }
     }

@@ -1,47 +1,37 @@
+package lc3.hdl
+
 import spinal.core._
 import spinal.lib._
 
-class RAM(dataInit : Seq[BigInt]) extends Component {
-    val depth_memory = 286
-    val width_memory = 16
+class RAM(dataInit : Array[Int]) extends Component {
+    val depth_memory = 1 << 16
 
     val io = new Bundle {
-        val r_addr = in UInt(16 bits)
-        val dat_r = out Bits(16 bits)
-
+        val addr = in UInt(16 bits)
         val data_w = in Bits(16 bits)
-        val w_addr = in UInt(16 bits)
-        val we = in Bool()
+        val data_r = out Bits(16 bits)
 
-        val load = in Bool()
         val save = in Bool()
-        val fetch = in Bool()
+        val load = in Bool()
     }
 
-    val mem = Mem(Bits(width_memory bits), depth_memory)
+    val memory = Mem(Bits(16 bits), depth_memory)
 
-    mem.init(dataInit.map(x => B(x, width_memory bits)))
-
-    val clockDomainRead = ClockDomain (
-        clock = io.load,
-        config = ClockDomainConfig(clockEdge = RISING)
-    )
-
-    val clockDomainWrite = ClockDomain (
-        clock = io.save,
-        config = ClockDomainConfig(clockEdge = RISING)
-    )
-
-    val readArea = new ClockingArea(clockDomainRead) {
-        io.dat_r := mem.readSync(io.r_addr)
+    if (dataInit != null) {
+        require(dataInit.length == (1 << 16), s"initMem doit faire ${1 << 16} mots")
+        memory.initBigInt(dataInit.map(w => BigInt(w & 0xFFFF)))
     }
 
-    val writeArea = new ClockingArea(clockDomainWrite) {
-        when (io.save) {
-            mem.write(
-                address = io.w_addr,
-                data = io.data_w
-            )
-        }
+    io.data_r := 0
+
+    when(io.load) {
+        io.data_r := memory.readAsync(io.addr)
+    }
+
+    when (io.save) {
+        memory.write(
+            address = io.addr,
+            data = io.data_w
+        )
     }
 }

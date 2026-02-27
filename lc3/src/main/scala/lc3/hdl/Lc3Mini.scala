@@ -8,11 +8,13 @@ class Lc3Mini(initMem: Array[Int] = null) extends Component {
 
     // Interface du processeur
     val io = new Bundle {
-        val step   = in Bool()          // Impulsion : avance d’un micro-cycle
-        val pcDbg  = out Bits(16 bits)  // PC pour affichage/debug
-        val irDbg  = out Bits(16 bits)  // IR pour affichage/debug
-        val nzpDbg = out Bits(3 bits)   // NZP pour affichage/debug
-        val regsDbg = out Vec(Reg(Bits(16 bits)), 8)
+        val step   = in Bool()                             // Impulsion : avance d’un micro-cycle
+        val pcDbg  = out Bits(16 bits)                     // PC pour affichage/debug/sauvegarde
+        val irDbg  = out Bits(16 bits)                     // IR pour affichage/debug/sauvegarde
+        val nzpDbg = out Bits(3 bits)                      // NZP pour affichage/debug/sauvegarde
+        val regsDbg = out Vec(Reg(Bits(16 bits)), 8)       // Registres pour la debug/sauvegarde
+        val ramAccesAddrDbg = out UInt(16 bits)            // Accès par l'adresse de la RAM pour la debug/sauvegarde
+        val ramAccesDataDbg = out Bits(16 bits)            // Accès par la donnée de la RAM pour la debug/sauvegarde
     }
 
 
@@ -60,6 +62,9 @@ class Lc3Mini(initMem: Array[Int] = null) extends Component {
     ram.io.data_w := B(0)
     ram.io.save := False
     ram.io.load := False
+
+    io.ramAccesAddrDbg := ram.io.addr
+    io.ramAccesDataDbg := ram.io.data_r
 
 
     // Sorties de debug :

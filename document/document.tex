@@ -692,17 +692,19 @@ L'interface n'est pas un interpréteur, ni un moteur d'exécution parallèle ;
 elle n'est qu'un moyen d'observer et de contrôler un processeur décrit matériellement.
 
 % ======================================================
-\section{Prototype d'interface utilisateur}
+\section{Interface utilisateur du simulateur LC-3}
 
-Au lancement de notre programme, qui suppose existant un dossier \texttt{binaries}
-contenant des programmes LC-3 au format \texttt{.obj}, l'utilisateur est accueilli
-par une interface de démarrage lui permettant de choisir le fichier à charger
+Au lancement du simulateur, l'utilisateur est accueilli par une interface
+terminale interactive lui permettant de choisir le fichier à charger
 ainsi que le mode d'exécution souhaité.
+
+Cette interface constitue le point d'entrée du simulateur et permet
+de piloter directement l'exécution du processeur LC-3.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.8\textwidth]{img/ui_prototype/choix_fichier_et_mode.png}
-\caption{Choix du fichier binaire LC-3 et du mode d'exécution}
+\includegraphics[width=0.8\textwidth]{img/ui_prototype/lancement.png}
+\caption{Interface terminale du simulateur LC-3 après le lancement du programme}
 \end{figure}
 
 Deux modes d'exécution sont proposés :
@@ -725,7 +727,9 @@ nous avons appuyé plusieurs fois sur Entrée pour avancer dans l'exécution) :
 À chaque étape, l'interface affiche les informations utiles à la compréhension
 de l'état courant du processeur : instruction en cours, registres, indicateurs NZP,
 et progression globale de l'exécution.
-Cette interface a donc surtout un rôle pédagogique et de débogage.
+Cette interface permet de piloter l'exécution du simulateur et d'observer,
+à chaque étape, l'état interne du processeur : instruction en cours,
+registres, indicateurs NZP et progression de l'exécution.
 
 Nous pouvons également réinitialiser l'exécution du programme en appuyant sur \texttt{r} :
 
@@ -740,7 +744,7 @@ Une fois la fin du programme atteinte, notre simulateur LC-3 se termine égaleme
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.8\textwidth]{img/ui_prototype/fin_programme.png}
-\caption{Fin de l'exécution du programme}
+\caption{Fin de l'exécution du programme LC-3}
 \end{figure}
 
 Le choix d'une interface terminale s'explique par sa simplicité de mise en œuvre

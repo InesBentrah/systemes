@@ -172,6 +172,12 @@ Le fonctionnement général peut être résumé de la manière suivante :
 \item Le PC est mis à jour pour pointer vers la prochaine instruction.
 \end{enumerate}
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\textwidth]{img/wheniostep.png}
+\caption{Organigrame du flux d'exécution d'une instruction LC-3}
+\end{figure}
+
 Pour simplifier, on peut dire que l'exécution est découpée en deux phases internes :
 \begin{itemize}
 \item \textbf{FETCH} : lecture et chargement de l'instruction ;
@@ -194,6 +200,7 @@ de pouvoir être réellement exécutée. Cela rend
 également plus lisible le découpage du flot interne du processeur.
 
 % ======================================================
+\newpage
 \section{Architecture matérielle interne du cœur}
 
 Le cœur matériel modélise les principaux
@@ -201,6 +208,12 @@ Le cœur matériel modélise les principaux
 Avant même d'entrer dans le détail des sous-circuits, il est utile
 de présenter les briques fondamentales qui composent l'état du processeur
 et son mode de fonctionnement général.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\textwidth]{img/LC-3_global.png}
+\caption{Schéma global de l'architecture matérielle du processeur LC-3}
+\end{figure}
 
 \subsection{Registres principaux}
 

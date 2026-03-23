@@ -1,0 +1,28 @@
+but => creer une memoire propre au micro-processeur
+
+donc, on veut pouvoir ecrire et lire sur ecrtaines adresses en particuliers
+
+on veut donc etablir une RAM (Random Acess Memory)
+    ==>> On veut pouvoir réutilisé une zone mémoire qui n'est plus utilisé (contrairement à une ROM)
+
+donc, on va commencer par voir comment simuler cette memoire
+    -->> Hypothèse : - Tableau (même si ça a l'air laborieux)
+                     - Voir si le module spinalHDL ne simule pas ça lui même
+
+    -->> Recherche : https://spinalhdl.github.io/SpinalDoc-RTD/master/SpinalHDL/Sequential%20logic/memory.html
+                     
+    -->> Résultat de la recherche : Bah tout simlement, le lien au dessus nous donne accès à une structure Memory
+
+Donc, maintenant, on passe aux infos nécessaire pour le fonctionnement de LC3 : 
+    Si on fait un fetch (déchargement), un load (déchargement) ou un save (chargement)
+
+    -->> Du coup, on va juste les mettre en variable dans le io et tout ça en bool parce que c'est des flags
+
+On doit aussi les caller sur le cycle de l'horloge
+    ==>> du coup, on va mettre ça sur load et save parce c'est à la ram de s'ocucper de ce genre d'instruction
+
+==>> VOIR COMMENT FAIRE POUR LE FETCH
+        -->> on pourra mettre la valeur de dans le load (on laisse quand même la valeur pour faire comprendre le fonctionnement du LC-3)
+
+==>> L'implémentation actuelle de RAM simule vraiment une mémoire
+        -->> Il faudra inclure le contrôle dans le main avec la restriction d'utilisation de la RAM au moment d'un load ou d'un fetch
